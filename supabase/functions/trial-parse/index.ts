@@ -4,7 +4,7 @@
 // per-device daily limits, and a global daily budget. The parse uses the same pipeline as
 // the paid Quick Build, pinned to the trial model, with no per-user hints.
 //
-// Nothing here gives a visitor an export: that needs a verified email (see the
+// Nothing here gives a visitor an export (PowerPoint, PDF or ProPresenter): that needs a verified email (see the
 // trial-request-export function). The deck is also held server-side so it can be claimed
 // when the visitor signs up. Only the extracted deck is stored, never the manuscript.
 

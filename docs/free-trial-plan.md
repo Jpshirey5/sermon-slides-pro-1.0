@@ -8,14 +8,14 @@ Status: in progress on branch `free-trial` (decisions made 2026-12-16).
 | 2. Database | Migration written (`20261216130000_add_free_trial.sql`), **not applied** to the hosted database, not tested against a live Postgres |
 | 3. Guest parse | `trial-parse` function written and type-checked; shared pipeline extracted and verified. **Not deployed**; needs secrets `TRIAL_HASH_SALT`, `TURNSTILE_SECRET_KEY` |
 | 4. Email gate | `trial-request-export` and `trial-verify-email` written and type-checked; not deployed. Sends through Resend (already configured). Verify link is `/trial/verify?token=...` (page not built yet) |
-| 5. Front end | First slice built: `/try` (upload, review/edit, email step, one PowerPoint export) and `/trial/verify`. Checked in a browser with a seeded deck; the upload path has not run against a deployed `trial-parse`. Not yet: landing-page entry point, Turnstile site key (`VITE_TURNSTILE_SITE_KEY`), slide preview |
+| 5. Front end | First slice built: `/try` (upload, review/edit, email step, one free download in PowerPoint, PDF or ProPresenter) and `/trial/verify`. Checked in a browser with a seeded deck; the upload path has not run against a deployed `trial-parse`. Not yet: landing-page entry point, Turnstile site key (`VITE_TURNSTILE_SITE_KEY`), slide preview |
 | 6. Claim on signup | Not started |
 | 7. Abuse/cost controls | Limits and daily budget are in `trial-parse`; alerts and admin view not started |
 | 8. Copy and policy | Not started |
 
 ## Goal
 
-A visitor drops in their own manuscript, with no signup, and sees and edits the full deck. They get one free PowerPoint export after verifying an email address. If they sign up afterwards, the verified email carries into signup and the deck lands in their account.
+A visitor drops in their own manuscript, with no signup, and sees and edits the full deck. They get one free download (PowerPoint, PDF or ProPresenter) after verifying an email address. If they sign up afterwards, the verified email carries into signup and the deck lands in their account.
 
 The cost to you is one parse per trial (a few cents). Value is not gated during the try; only the keepable deck is.
 
@@ -33,7 +33,7 @@ The cost to you is one parse per trial (a few cents). Value is not gated during 
 |---|---|---|
 | Model for trials | Haiku or Sonnet | **Decided: Haiku 4.5** (live in production; Haiku 5.5 is blocked on the AWS account) |
 | Preview size | First point only, or whole outline with slide text hidden | **Decided: no preview limit.** Full deck is viewable and editable |
-| Free deck formats | PPTX only, or all three | **Decided: PPTX only** (PDF and ProPresenter stay paid) |
+| Free deck formats | PPTX only, or all three | **Decided: all three** (PowerPoint, PDF, ProPresenter). Originally PPTX only; changed by the user on 2026-12-16 |
 | File types for trials | docx only, or docx + PDF | **Decided: docx and PDF**, 10 MB cap as in the paid app (a PDF parse measured about 2 cents on Haiku) |
 | Marketing consent | Checkbox at email step | Open: unticked checkbox at the email step |
 | Trial deck lifetime | 24h to 7 days | Open: 7 days |
@@ -73,15 +73,15 @@ Note: the lookup step in `index.ts` calls `validateReferences` with the caller's
 New edge functions:
 
 - `trial-request-export`: takes `trial_token` and an email. Normalizes it (lowercase, strip Gmail dots and `+` aliases), blocks disposable domains, rejects emails already used for a trial or already tied to an account (send those to login), then sends a verification link. The link carries a one-time token, not the email.
-- `trial-verify-email`: marks the email verified and records one export grant for that session. Returns a signed grant the page uses to enable the PowerPoint export.
+- `trial-verify-email`: marks the email verified and records one export grant for that session. Returns a signed grant the page uses to enable the downloads.
 
-Rules: one grant per normalized email, and also one per IP/device hash in 24h, so a new address on the same device still counts. The grant covers PowerPoint only.
+Rules: one grant per normalized email, and also one per IP/device hash in 24h, so a new address on the same device still counts. The grant covers all three formats (PowerPoint, PDF, ProPresenter). Changed 2026-12-16 from PowerPoint only.
 
 ## Phase 5: Front end
 
 - Landing page: entry point to the guest builder. Reuse `QuickBuildUploadCard.tsx` and `QUICK_BUILD_STEPS`. Recover useful UI from git history (`402d39c` "Add GetStartedModal and guest checkout"; removed in `6742f74`), not the old paywall logic.
 - Guest review screen: the Sermon Review components working on the in-memory deck (view and edit, nothing saved to an account). No account routes (`/create`, `/dashboard`) are touched, since they stay behind `ProtectedRoute`.
-- Email step: shown when the visitor clicks Export. Email field, consent checkbox, "check your inbox" state, then the PowerPoint export runs in the browser once the grant is valid.
+- Email step: shown when the visitor clicks Export. Email field, consent checkbox, "check your inbox" state, then the chosen export (PowerPoint, PDF or ProPresenter) runs in the browser once the grant is valid.
 - Closing slide on the free export ("Made with SermonSlidePro"): optional, your call.
 
 ## Phase 6: Claim on signup

@@ -48,7 +48,7 @@ const TrialVerify = () => {
           <CheckCircle2 className="h-10 w-10 text-emerald-600" />
           <h1 className="mt-4 text-2xl font-semibold">Email confirmed</h1>
           <p className="mt-2 text-muted-foreground">
-            Your free PowerPoint download is unlocked. Go back to the page where your slides are open; it will update on its own.
+            Your free download is unlocked. Go back to the page where your slides are open; it will update on its own.
             Using a different device? Open the same browser you uploaded from.
           </p>
           <Button asChild className="mt-6"><Link to="/try">Open my slides</Link></Button>

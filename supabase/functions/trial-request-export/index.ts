@@ -124,10 +124,10 @@ serve(async (req) => {
     const subject = "Confirm your email to download your slides";
     const html = `<div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;color:#1a1a1a">
 <h2 style="margin:0 0 12px">Your slides are ready</h2>
-<p>Confirm your email and your PowerPoint download unlocks.</p>
+<p>Confirm your email and your download unlocks.</p>
 <p style="margin:24px 0"><a href="${escapeHtml(link)}" style="background:#1a1a1a;color:#fff;padding:12px 20px;border-radius:6px;text-decoration:none;display:inline-block">Confirm my email</a></p>
 <p style="font-size:13px;color:#666">This link works once and expires in 24 hours. If you didn't ask for this, you can ignore this email.</p></div>`;
-    const text = `Confirm your email to unlock your PowerPoint download:\n${link}\n\nThis link works once and expires in 24 hours. If you didn't ask for this, ignore this email.`;
+    const text = `Confirm your email to unlock your slide download:\n${link}\n\nThis link works once and expires in 24 hours. If you didn't ask for this, ignore this email.`;
 
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",

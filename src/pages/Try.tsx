@@ -3,7 +3,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { Link } from "react-router-dom";
-import { Loader2, UploadCloud, Trash2, AlertTriangle, Download, Mail, CheckCircle2 } from "lucide-react";
+import { Loader2, UploadCloud, Trash2, AlertTriangle, Download, Mail, CheckCircle2, ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,10 +11,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DEFAULT_TRANSLATION, TRANSLATION_OPTIONS } from "@/lib/translations";
 import { ACCEPTED_EXTENSIONS } from "@/lib/quick-build/constants";
 import { exportToPowerPoint } from "@/lib/export-pptx";
+import { exportToPdf } from "@/lib/export-pdf";
+import { exportAsProBundle, validateSlidesForExport } from "@/services/proPresenterExport";
 import { generateSlidesFromPresentation } from "@/lib/slide-generation";
 import type { SermonPresentation } from "@/lib/presentations";
 import QuickBuildProgressIndicator from "@/components/quick-build/QuickBuildProgressIndicator";
@@ -31,6 +34,9 @@ type Scripture = {
   needsScripture?: boolean;
   translation?: string;
 };
+
+type ExportFormat = "pptx" | "pdf" | "probundle";
+const EXPORT_LABELS: Record<ExportFormat, string> = { pptx: "PowerPoint", pdf: "PDF", probundle: "ProPresenter" };
 
 const countMissing = (formData: any): number =>
   (formData?.points ?? []).reduce(
@@ -147,23 +153,30 @@ const Try = () => {
 
   const slideCount = useMemo(() => (presentation ? generateSlidesFromPresentation(presentation).length : 0), [presentation]);
 
-  const doExport = async () => {
+  const doExport = async (format: ExportFormat) => {
     if (!presentation || !deck) return;
     setExporting(true);
     try {
-      await exportToPowerPoint(generateSlidesFromPresentation(presentation), deck.title);
+      // ProPresenter slides use the no-quotation-marks verse layout.
+      const slides = generateSlidesFromPresentation({
+        ...presentation,
+        data: { ...presentation.data!, proPresenterMode: format === "probundle" },
+      });
+      const validation = validateSlidesForExport(slides);
+      if (!validation.isValid) {
+        toast.error("Cannot export", { description: validation.errors.join(" ") });
+        return;
+      }
+      if (format === "pptx") await exportToPowerPoint(slides, deck.title);
+      else if (format === "pdf") await exportToPdf(slides, deck.title);
+      else await exportAsProBundle(slides, deck.title);
       persist({ ...deck, exported: true });
-      toast.success("Your PowerPoint is downloading.");
+      toast.success(`Your ${EXPORT_LABELS[format]} file is downloading.`);
     } catch {
-      toast.error("We couldn't build the PowerPoint. Please try again.");
+      toast.error(`We couldn't build the ${EXPORT_LABELS[format]} file. Please try again.`);
     } finally {
       setExporting(false);
     }
-  };
-
-  const onExportClick = () => {
-    if (granted) void doExport();
-    else setEmailOpen(true);
   };
 
   const sendEmail = async () => {
@@ -287,10 +300,27 @@ const Try = () => {
             />
             <p className="mt-1 text-sm text-muted-foreground">{slideCount} slides · {points.length} sections</p>
           </div>
-          <Button size="lg" onClick={onExportClick} disabled={exporting}>
-            {exporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
-            {granted ? "Download PowerPoint" : "Download free PowerPoint"}
-          </Button>
+          {granted ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button size="lg" disabled={exporting}>
+                  {exporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
+                  Download <ChevronDown className="ml-2 h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {(Object.keys(EXPORT_LABELS) as ExportFormat[]).map((f) => (
+                  <DropdownMenuItem key={f} onSelect={() => void doExport(f)}>
+                    {EXPORT_LABELS[f]}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : (
+            <Button size="lg" onClick={() => setEmailOpen(true)}>
+              <Download className="mr-2 h-4 w-4" /> Download free slides
+            </Button>
+          )}
         </div>
 
         {missing > 0 && (
@@ -305,7 +335,7 @@ const Try = () => {
         )}
         {granted && grantedEmail && (
           <div className="mt-6 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
-            <CheckCircle2 className="h-4 w-4" /> Email confirmed. Your free PowerPoint download is unlocked.
+            <CheckCircle2 className="h-4 w-4" /> Email confirmed. Your free download is unlocked: PowerPoint, PDF or ProPresenter.
           </div>
         )}
 
@@ -370,7 +400,7 @@ const Try = () => {
             Start over
           </button>
           <span>
-            Want more? <Link to="/signup" className="underline">Create an account</Link> to build unlimited sermons and export to PDF and ProPresenter.
+            Want more? <Link to="/signup" className="underline">Create an account</Link> to build unlimited sermons and keep them saved.
           </span>
         </div>
       </div>
@@ -380,7 +410,7 @@ const Try = () => {
           <DialogHeader>
             <DialogTitle>Where should we send your download link?</DialogTitle>
             <DialogDescription>
-              Confirm your email to unlock your free PowerPoint. Your deck stays right here while you check your inbox.
+              Confirm your email to unlock your free download in PowerPoint, PDF or ProPresenter. Your deck stays right here while you check your inbox.
             </DialogDescription>
           </DialogHeader>
           {emailSent ? (
@@ -410,7 +440,7 @@ const Try = () => {
                 Send my link
               </Button>
               <p className="text-xs text-muted-foreground">
-                One free PowerPoint per email address. By continuing you agree to our{" "}
+                One free download per email address, in any of the three formats. By continuing you agree to our{" "}
                 <Link to="/terms-and-conditions" className="underline">Terms</Link> and{" "}
                 <Link to="/privacy-policy" className="underline">Privacy Policy</Link>.
               </p>
