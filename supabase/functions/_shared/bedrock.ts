@@ -55,9 +55,13 @@ export async function buildBedrockHeaders(
     `x-amz-date:${amzDate}\n`;
   const signedHeaders = "content-type;host;x-amz-date";
 
+  // SigV4 (non-S3) signs the URI-encoded path encoded a second time. A no-op for
+  // model IDs without special characters; needed for IDs like "...-v1:0".
+  const canonicalPath = path.split("/").map((segment) => encodeURIComponent(segment)).join("/");
+
   const canonicalRequest = [
     "POST",
-    path,
+    canonicalPath,
     "",
     canonicalHeaders,
     signedHeaders,

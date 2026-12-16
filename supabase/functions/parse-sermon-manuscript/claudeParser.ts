@@ -12,7 +12,9 @@ import { dedupeContainedRefs, parseRawReference } from "./refExtractor.ts";
 // ── Bedrock config ─────────────────────────────────────────────────────────────
 // QUICK_BUILD_MODEL_ID lets prod A/B a different model without a code deploy;
 // model_id is recorded on every quick_build_usage row so drift stays visible.
-export const BEDROCK_MODEL_ID = Deno.env.get("QUICK_BUILD_MODEL_ID") ?? "us.anthropic.claude-sonnet-4-6";
+// Default is Haiku 4.5: matched Sonnet 4.6 on the 16-fixture eval (97.5% point recall,
+// zero false points/refs) at about a third of the cost. Set QUICK_BUILD_MODEL_ID to override.
+export const BEDROCK_MODEL_ID = Deno.env.get("QUICK_BUILD_MODEL_ID") ?? "us.anthropic.claude-haiku-4-5-20251001-v1:0";
 // Analysis scratchpad fields consume output budget on top of the extraction.
 const MAX_TOKENS = 12288;
 
