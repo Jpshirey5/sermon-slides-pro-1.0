@@ -5,19 +5,9 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
 import { checkMonthlyLimit } from "./usageLimiter.ts";
-import {
-  BEDROCK_MODEL_ID,
-  PROMPT_VERSION,
-  parseManuscriptWithClaude,
-  type ParserInput,
-} from "./claudeParser.ts";
-import { buildReferenceString, validateReferences, type ValidatedVerseBlock } from "./scriptureValidator.ts";
-import { pullVersesFromManuscript } from "./manuscriptVerses.ts";
-import { findCitation, htmlToText } from "../_shared/scripture-text/verbatim.ts";
-import { detectTranslationNear } from "../_shared/scripture-text/translations.ts";
+import { BEDROCK_MODEL_ID, PROMPT_VERSION, type ParserInput } from "./claudeParser.ts";
+import { runParsePipeline } from "./pipeline.ts";
 import { base64ToBytes, readPdfText } from "./pdfText.ts";
-import { buildSermon } from "./sermonBuilder.ts";
-import { extractRefsFromText, mergeRefs, stripHtml } from "./refExtractor.ts";
 
 const MAX_MANUSCRIPT_CHARS = 200_000;
 const MAX_HTML_CHARS = 400_000;
@@ -139,7 +129,6 @@ serve(async (req) => {
     let pdfText: string = typeof body?.pdf_text === "string" ? body.pdf_text.slice(0, MAX_MANUSCRIPT_CHARS) : "";
 
     let parserInput: ParserInput;
-    let backstopText: string | null = null;
     if (fileBase64) {
       const approxBytes = Math.floor(fileBase64.length * 0.75);
       if (approxBytes > MAX_PDF_BYTES) {
@@ -155,8 +144,6 @@ serve(async (req) => {
       parserInput = { kind: "pdf", base64: fileBase64 };
       // No text from the browser: read it here, so verses can still be copied from the PDF.
       if (!pdfText.trim()) pdfText = await readPdfText(base64ToBytes(fileBase64), MAX_MANUSCRIPT_CHARS);
-      // The PDF's own text also backs up the reference check.
-      if (pdfText.trim()) backstopText = pdfText;
     } else if (manuscriptHtml.trim()) {
       if (manuscriptHtml.length > MAX_HTML_CHARS) {
         return json(
@@ -169,7 +156,6 @@ serve(async (req) => {
         );
       }
       parserInput = { kind: "html", html: manuscriptHtml };
-      backstopText = stripHtml(manuscriptHtml);
     } else if (manuscriptText.trim()) {
       if (manuscriptText.length > MAX_MANUSCRIPT_CHARS) {
         return json(
@@ -182,7 +168,6 @@ serve(async (req) => {
         );
       }
       parserInput = { kind: "text", text: manuscriptText };
-      backstopText = manuscriptText;
     } else {
       return json(
         {
@@ -241,101 +226,19 @@ serve(async (req) => {
       // hints are an optimization — never block a parse on them
     }
 
-    const parsedResult = await parseManuscriptWithClaude(parserInput, { userFormatHints });
-
-    // Deterministic backstop: regex-extract references from the document text and
-    // union them with the model's refs so a citation is never silently absent.
-    // Backstop-only refs have no point placement, so they render at the end of the
-    // deck (never the top) and each one is surfaced as a warning.
-    // (PDF inputs have no client-extracted text layer, so the model is authoritative there.)
-    const modelRefs = parsedResult.data.scripture_references;
-    const refs = backstopText
-      ? mergeRefs(
-          modelRefs,
-          extractRefsFromText(backstopText).map((r) => ({
-            ...r,
-            placement: "conclusion" as const,
-          })),
-        )
-      : modelRefs;
-    const backstopAdded = refs.slice(modelRefs.length);
-    const extractionWarnings = [...parsedResult.warnings];
-    if (backstopAdded.length > 0) {
-      extractionWarnings.push(
-        `Found ${backstopAdded.length} reference${backstopAdded.length === 1 ? "" : "s"} the parser couldn't place under a point (${backstopAdded.map((r) => r.raw_text).join(", ")}) — added at the end of the deck; check in Sermon Review`,
-      );
-    }
-
-    // Verses written out in the manuscript are copied from it, word for word, in any
-    // translation. Only references with no text in the manuscript are looked up, and
-    // only in public domain translations; the rest are marked for the church to paste.
-    const manuscriptPlain = fileBase64 ? pdfText : manuscriptHtml.trim() ? htmlToText(manuscriptHtml) : manuscriptText;
-    const pulled = pullVersesFromManuscript({
-      manuscript: manuscriptPlain,
-      refs,
-      verseTexts: parsedResult.data.verse_texts ?? [],
-      fallbackTranslation: translation,
-    });
-    // References with no verse text in the manuscript: use the translation written beside
-    // the reference (e.g. "Hebrews 6:19 (NIV)"), else the upload translation. Public domain
-    // ones are looked up in that translation; the rest are marked for the church to paste.
-    const remainingIndexes = refs.map((_, i) => i).filter((i) => !pulled.has(i));
-    const translationFor = new Map<number, string>();
-    for (const i of remainingIndexes) {
-      const at = findCitation(manuscriptPlain, refs[i].raw_text);
-      const tagged = at >= 0 ? detectTranslationNear(manuscriptPlain, at, at + refs[i].raw_text.length) : null;
-      translationFor.set(i, tagged ?? translation);
-    }
-    const byIndex = new Map<number, ValidatedVerseBlock | null>();
-    const lookupWarnings: string[] = [];
-    for (const t of new Set(translationFor.values())) {
-      const group = remainingIndexes.filter((i) => translationFor.get(i) === t);
-      const result = await validateReferences({
-        refs: group.map((i) => refs[i]),
-        translation: t,
-        supabaseUrl,
-        anonKey,
-        authHeader,
-        publicDomainOnly: true,
-      });
-      lookupWarnings.push(...result.warnings);
-      group.forEach((refIndex, k) => {
-        const block = result.aligned[k] ?? null;
-        byIndex.set(refIndex, block ? { ...block, translation: t } : null);
-      });
-    }
-    const lookedUp = { warnings: lookupWarnings };
-    const validatedInOrder: ValidatedVerseBlock[] = [];
-    refs.forEach((ref, i) => {
-      const fromManuscript = pulled.get(i);
-      if (fromManuscript) {
-        validatedInOrder.push({
-          reference: buildReferenceString(ref),
-          text: fromManuscript.text,
-          point_index: ref.point_index,
-          subpoint_index: ref.subpoint_index,
-          ...(ref.placement ? { placement: ref.placement } : {}),
-          translation: fromManuscript.translation,
-          source: "church",
-        });
-        return;
-      }
-      const block = byIndex.get(i);
-      if (block) validatedInOrder.push(block);
-    });
-    const validation = { ...lookedUp, validated: validatedInOrder };
-    const versesFromManuscript = pulled.size;
-    const needPasting = validation.validated.filter((v) => v.needs_scripture).length;
-    const pasteWarning = needPasting > 0
-      ? [`${needPasting} verse${needPasting === 1 ? "" : "s"} need${needPasting === 1 ? "s" : ""} the text pasted in. Open each one in Sermon Review and paste it from your Bible.`]
-      : [];
-    const allWarnings = [...extractionWarnings, ...validation.warnings, ...pasteWarning];
-
-    const built = buildSermon({
-      parsed: parsedResult.data,
-      validatedVerses: validation.validated,
+    const run = await runParsePipeline({
+      input: parserInput,
+      pdfText,
       translation,
+      supabaseUrl,
+      anonKey,
+      authHeader,
+      userFormatHints,
     });
+    const { parsed: parsedResult, refs, built } = run;
+    const allWarnings = run.warnings;
+    const versesFromManuscript = run.versesFromManuscript;
+    const needPasting = run.versesNeedPasting;
 
     // Resolve campus for Team-tier accounts (old "enterprise"), mirroring
     // src/lib/presentations.ts logic. "team" is the post-Step-1 rename of the

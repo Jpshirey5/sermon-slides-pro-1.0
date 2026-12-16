@@ -9,13 +9,8 @@
 // Run:  deno run --allow-net --allow-env --allow-read --env-file=.env scripts/local-parse/serve.ts
 // Model: QUICK_BUILD_MODEL_ID (defaults to the parser's default, Haiku 4.5)
 
-import { BEDROCK_MODEL_ID, parseManuscriptWithClaude, type ParserInput } from "../../supabase/functions/parse-sermon-manuscript/claudeParser.ts";
-import { buildReferenceString, validateReferences, type ValidatedVerseBlock } from "../../supabase/functions/parse-sermon-manuscript/scriptureValidator.ts";
-import { pullVersesFromManuscript } from "../../supabase/functions/parse-sermon-manuscript/manuscriptVerses.ts";
-import { extractRefsFromText, mergeRefs, stripHtml } from "../../supabase/functions/parse-sermon-manuscript/refExtractor.ts";
-import { buildSermon } from "../../supabase/functions/parse-sermon-manuscript/sermonBuilder.ts";
-import { findCitation, htmlToText } from "../../supabase/functions/_shared/scripture-text/verbatim.ts";
-import { detectTranslationNear } from "../../supabase/functions/_shared/scripture-text/translations.ts";
+import { BEDROCK_MODEL_ID, type ParserInput } from "../../supabase/functions/parse-sermon-manuscript/claudeParser.ts";
+import { runParsePipeline } from "../../supabase/functions/parse-sermon-manuscript/pipeline.ts";
 
 const PORT = Number(Deno.env.get("LOCAL_PARSE_PORT") ?? "54399");
 const supabaseUrl = Deno.env.get("VITE_SUPABASE_URL") ?? "";
@@ -45,7 +40,6 @@ async function handle(req: Request): Promise<Response> {
     let pdfText: string = typeof body?.pdf_text === "string" ? body.pdf_text.slice(0, MAX_CHARS) : "";
 
     let input: ParserInput;
-    let backstopText: string | null = null;
     if (fileBase64) {
       input = { kind: "pdf", base64: fileBase64 };
       if (!pdfText.trim()) {
@@ -54,89 +48,19 @@ async function handle(req: Request): Promise<Response> {
           pdfText = await readPdfText(base64ToBytes(fileBase64), MAX_CHARS);
         } catch { /* the browser normally sends the PDF text; fine to go without */ }
       }
-      if (pdfText.trim()) backstopText = pdfText;
     } else if (manuscriptHtml.trim()) {
       input = { kind: "html", html: manuscriptHtml };
-      backstopText = stripHtml(manuscriptHtml);
     } else if (manuscriptText.trim()) {
       input = { kind: "text", text: manuscriptText };
-      backstopText = manuscriptText;
     } else {
       return json({ success: false, error_code: "INVALID_FILE", error_message: "No document in the request." }, 400);
     }
 
-    const parsed = await parseManuscriptWithClaude(input);
-
-    const modelRefs = parsed.data.scripture_references;
-    const refs = backstopText
-      ? mergeRefs(modelRefs, extractRefsFromText(backstopText).map((r) => ({ ...r, placement: "conclusion" as const })))
-      : modelRefs;
-    const backstopAdded = refs.slice(modelRefs.length);
-    const warnings = [...parsed.warnings];
-    if (backstopAdded.length > 0) {
-      warnings.push(`Found ${backstopAdded.length} reference${backstopAdded.length === 1 ? "" : "s"} the parser couldn't place under a point (${backstopAdded.map((r) => r.raw_text).join(", ")}) — added at the end of the deck; check in Sermon Review`);
-    }
-
-    const manuscriptPlain = fileBase64 ? pdfText : manuscriptHtml.trim() ? htmlToText(manuscriptHtml) : manuscriptText;
-    const pulled = pullVersesFromManuscript({
-      manuscript: manuscriptPlain,
-      refs,
-      verseTexts: parsed.data.verse_texts ?? [],
-      fallbackTranslation: translation,
-    });
-
-    const remaining = refs.map((_, i) => i).filter((i) => !pulled.has(i));
-    const translationFor = new Map<number, string>();
-    for (const i of remaining) {
-      const at = findCitation(manuscriptPlain, refs[i].raw_text);
-      const tagged = at >= 0 ? detectTranslationNear(manuscriptPlain, at, at + refs[i].raw_text.length) : null;
-      translationFor.set(i, tagged ?? translation);
-    }
-    const byIndex = new Map<number, ValidatedVerseBlock | null>();
-    const lookupWarnings: string[] = [];
-    for (const t of new Set(translationFor.values())) {
-      const group = remaining.filter((i) => translationFor.get(i) === t);
-      const result = await validateReferences({
-        refs: group.map((i) => refs[i]),
-        translation: t,
-        supabaseUrl,
-        anonKey,
-        authHeader,
-        publicDomainOnly: true,
-      });
-      lookupWarnings.push(...result.warnings);
-      group.forEach((refIndex, k) => {
-        const block = result.aligned[k] ?? null;
-        byIndex.set(refIndex, block ? { ...block, translation: t } : null);
-      });
-    }
-
-    const validated: ValidatedVerseBlock[] = [];
-    refs.forEach((ref, i) => {
-      const fromManuscript = pulled.get(i);
-      if (fromManuscript) {
-        validated.push({
-          reference: buildReferenceString(ref),
-          text: fromManuscript.text,
-          point_index: ref.point_index,
-          subpoint_index: ref.subpoint_index,
-          ...(ref.placement ? { placement: ref.placement } : {}),
-          translation: fromManuscript.translation,
-          source: "church",
-        });
-        return;
-      }
-      const block = byIndex.get(i);
-      if (block) validated.push(block);
-    });
-
-    const needPasting = validated.filter((v) => v.needs_scripture).length;
-    const pasteWarning = needPasting > 0
-      ? [`${needPasting} verse${needPasting === 1 ? "" : "s"} need${needPasting === 1 ? "s" : ""} the text pasted in. Open each one in Sermon Review and paste it from your Bible.`]
-      : [];
-    const allWarnings = [...warnings, ...lookupWarnings, ...pasteWarning];
-
-    const built = buildSermon({ parsed: parsed.data, validatedVerses: validated, translation });
+    const run = await runParsePipeline({ input, pdfText, translation, supabaseUrl, anonKey, authHeader });
+    const { parsed, built } = run;
+    const allWarnings = run.warnings;
+    const pulled = { size: run.versesFromManuscript };
+    const needPasting = run.versesNeedPasting;
     const ms = Date.now() - started;
     console.log(
       `[local-parse] ${BEDROCK_MODEL_ID} · ${(ms / 1000).toFixed(1)}s · ${parsed.tokens_used} tokens · ` +
