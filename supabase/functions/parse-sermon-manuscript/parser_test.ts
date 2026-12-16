@@ -10,6 +10,7 @@ import {
 } from "./refExtractor.ts";
 import {
   convertToolPayload,
+  looksLikeBodySentence,
   stripOutlinePrefix,
   type ParsedScriptureRef,
 } from "./claudeParser.ts";
@@ -192,6 +193,29 @@ Deno.test("convert: subpoints nest under preceding point with ref placement", ()
   assertEquals(data.points[0].subpoints, [{ title: "The devil schemes" }]);
   const subRef = data.scripture_references[0];
   assertEquals([subRef.point_index, subRef.subpoint_index], [0, 0]);
+});
+
+Deno.test("convert: full-sentence bullets are body text, not subpoints; their refs stay on the parent point", () => {
+  const { data } = convertToolPayload(payload({
+    items: [
+      { sequence_index: 0, kind: "point", text: "Point 1: Marriage Was God's Idea First", summary: "s", scripture_references_raw: [] },
+      { sequence_index: 1, kind: "subpoint", text: "Adam didn't ask for a wife. God initiated it. Marriage is a gift, not a human invention.", summary: "", scripture_references_raw: ["Genesis 2:24"] },
+      { sequence_index: 2, kind: "subpoint", text: "God said not good before sin ever entered the picture.", summary: "", scripture_references_raw: [] },
+      { sequence_index: 3, kind: "subpoint", text: "The belt of truth", summary: "", scripture_references_raw: [] },
+    ],
+  }));
+  assertEquals(data.points.length, 1);
+  assertEquals(data.points[0].subpoints, [{ title: "The belt of truth" }]);
+  const r = data.scripture_references[0];
+  assertEquals([r.point_index, r.subpoint_index], [0, null]);
+});
+
+Deno.test("looksLikeBodySentence: labels stay subpoints, sentences do not", () => {
+  assertEquals(looksLikeBodySentence("Religious"), false);
+  assertEquals(looksLikeBodySentence("The belt of truth"), false);
+  assertEquals(looksLikeBodySentence("God is faithful."), false);
+  assertEquals(looksLikeBodySentence("God said not good before sin ever entered the picture."), true);
+  assertEquals(looksLikeBodySentence("Leave and cleave means a new priority order for every married person alive today"), true);
 });
 
 Deno.test("convert: intro and conclusion raw refs get placements", () => {

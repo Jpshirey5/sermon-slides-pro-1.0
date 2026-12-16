@@ -7,7 +7,7 @@ import { invokeBedrockForcedTool } from "../_shared/bedrock.ts";
 import type { StructureDiff } from "./diff.ts";
 
 const PROFILE_MODEL_ID =
-  Deno.env.get("QUICK_BUILD_PROFILE_MODEL_ID") ?? "us.anthropic.claude-haiku-4-5";
+  Deno.env.get("QUICK_BUILD_PROFILE_MODEL_ID") ?? "us.anthropic.claude-haiku-4-5-20251001-v1:0";
 const MAX_PROFILE_CHARS = 800;
 const MAX_HINT_CHARS = 160;
 const MAX_HINTS = 8;

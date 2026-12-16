@@ -580,4 +580,139 @@ Nobody drifts into deep friendship. Put the recurring dinner on the calendar and
       refs: [],
     },
   },
+
+  {
+    // Real-world failure (2026-12): Haiku 4.5 turned the full-sentence bullets under each
+    // point into subpoints (9 extra items). Bullets that are whole sentences are body text.
+    // Passage blocks with bare verse numbers sit under each point heading.
+    name: "sentence-bullets-under-points",
+    input: {
+      kind: "text",
+      text: `Built to Last
+ A message on covenant marriage
+
+ Genesis 2:18-25  Ephesians 5:21-33
+
+Big Idea
+Marriage isn't a contract you can walk away from when it gets hard. It's a covenant you fight to keep,
+because that's how God loves us.
+Opening Hook
+Ask the room: how many of you have assembled furniture without reading the instructions? You end
+up with extra screws and a wobbly shelf. Marriage is the same. A lot of us walked into it without ever
+reading the manual. We built it on culture's blueprint instead of God's.
+Scripture Text (KJV)
+Genesis 2:18-25
+18  And the LORD God said, It is not good that the man should be alone; I will make him an help meet for
+him.
+19  And out of the ground the LORD God formed every beast of the field, and every fowl of the air; and
+brought them unto Adam to see what he would call them: and whatsoever Adam called every living
+creature, that was the name thereof.
+20  And Adam gave names to all cattle, and to the fowl of the air, and to every beast of the field; but for
+Adam there was not found an help meet for him.
+21  And the LORD God caused a deep sleep to fall upon Adam, and he slept: and he took one of his ribs,
+and closed up the flesh instead thereof;
+22  And the rib, which the LORD God had taken from man, made he a woman, and brought her unto the
+man.
+23  And Adam said, This is now bone of my bones, and flesh of my flesh: she shall be called Woman,
+because she was taken out of Man.
+24  Therefore shall a man leave his father and his mother, and shall cleave unto his wife: and they shall be
+one flesh.
+25  And they were both naked, the man and his wife, and were not ashamed.
+Ephesians 5:21-33
+21  Submitting yourselves one to another in the fear of God.
+22  Wives, submit yourselves unto your own husbands, as unto the Lord.
+23  For the husband is the head of the wife, even as Christ is the head of the church: and he is the saviour
+of the body.
+24  Therefore as the church is subject unto Christ, so let the wives be to their own husbands in every thing.
+25  Husbands, love your wives, even as Christ also loved the church, and gave himself for it;
+
+26  That he might sanctify and cleanse it with the washing of water by the word,
+27  That he might present it to himself a glorious church, not having spot, or wrinkle, or any such thing;
+but that it should be holy and without blemish.
+28  So ought men to love their wives as their own bodies. He that loveth his wife loveth himself.
+29  For no man ever yet hated his own flesh; but nourisheth and cherisheth it, even as the Lord the church:
+30  For we are members of his body, of his flesh, and of his bones.
+31  For this cause shall a man leave his father and mother, and shall be joined unto his wife, and they two
+shall be one flesh.
+32  This is a great mystery: but I speak concerning Christ and the church.
+33  Nevertheless let every one of you in particular so love his wife even as himself; and the wife see that
+she reverence her husband.
+Point 1: Marriage Was God's Idea First
+Genesis 2:18-24
+18  And the LORD God said, It is not good that the man should be alone; I will make him an help meet for
+him.
+19  And out of the ground the LORD God formed every beast of the field, and every fowl of the air; and
+brought them unto Adam to see what he would call them: and whatsoever Adam called every living
+creature, that was the name thereof.
+20  And Adam gave names to all cattle, and to the fowl of the air, and to every beast of the field; but for
+Adam there was not found an help meet for him.
+21  And the LORD God caused a deep sleep to fall upon Adam, and he slept: and he took one of his ribs,
+and closed up the flesh instead thereof;
+22  And the rib, which the LORD God had taken from man, made he a woman, and brought her unto the
+man.
+23  And Adam said, This is now bone of my bones, and flesh of my flesh: she shall be called Woman,
+because she was taken out of Man.
+24  Therefore shall a man leave his father and his mother, and shall cleave unto his wife: and they shall be
+one flesh.
+• God said “not good” before sin ever entered the picture. Loneliness was the first thing God called
+not good.
+• Adam didn't ask for a wife. God initiated it. Marriage is a gift, not a human invention.
+• “Leave and cleave” (v. 24) means a new priority order. Your spouse now outranks your parents,
+your friends, your own comfort.
+Application: If God designed it, God gets to define it. We don't get to write our own version of
+marriage and call it blessed.
+Point 2: Marriage Reflects the Gospel
+Ephesians 5:25-27
+
+25  Husbands, love your wives, even as Christ also loved the church, and gave himself for it;
+26  That he might sanctify and cleanse it with the washing of water by the word,
+27  That he might present it to himself a glorious church, not having spot, or wrinkle, or any such thing;
+but that it should be holy and without blemish.
+• Paul doesn't just say “husbands, love your wives.” He says love them the way Christ loved the
+church.
+• Christ's love was sacrificial, not reactive. He didn't wait for the church to earn it.
+• Marriage is meant to preach a sermon every single day, whether you say a word or not. Watching
+people love sacrificially points to a Savior who did the same.
+Application: Your marriage is a visual aid. What is it currently teaching the people watching?
+Point 3: Covenant Beats Convenience
+Ephesians 5:21 and Genesis 2:24
+21  Submitting yourselves one to another in the fear of God.
+24  Therefore shall a man leave his father and his mother, and shall cleave unto his wife: and they shall be
+one flesh.
+• “Submitting to one another” (v. 21) comes before the household instructions. Mutual, not
+one-sided.
+• Culture sells marriage as a feeling. Scripture defines it as a covenant, something you keep even
+when the feeling fades.
+• “One flesh” isn't just physical union, it's an identity shift. Two separate stories become one.
+Application: Feelings will fluctuate. Covenant doesn't move with your feelings, it holds you steady
+until the feelings catch back up.
+Closing
+Bring it back to the furniture illustration. A covenant marriage isn't wobbly because it's built off
+blueprints from someone who already designed it to last, not off whatever felt right in the moment.
+Call to Response
+• Married couples: recommit to covenant over convenience this week. One practical step, no
+vague resolutions.
+• Singles: let this shape what you're praying for and pursuing before marriage, not after.
+• Everyone: marriage points to Christ's love for the church. If you don't know that love yet, that's the
+invitation today.
+Notes: Keep the furniture illustration light and playful, it sets up the “not good” and “cleave” tension without being
+heavy-handed too early. Save the gospel weight for Point 2.
+Scripture quotations are from the King James Version, which is in the public domain.`,
+    },
+    expected: {
+      title: "Built to Last",
+      series: null,
+      points: [
+        "Marriage Was God's Idea First",
+        "Marriage Reflects the Gospel",
+        "Covenant Beats Convenience",
+      ],
+      refs: [
+        { book: "Genesis", chapter: 2, start_verse: 18, point_index: 0 },
+        { book: "Ephesians", chapter: 5, start_verse: 25, point_index: 1 },
+        { book: "Ephesians", chapter: 5, start_verse: 21, point_index: 2 },
+        { book: "Genesis", chapter: 2, start_verse: 24, point_index: 2 },
+      ],
+    },
+  },
 ];
