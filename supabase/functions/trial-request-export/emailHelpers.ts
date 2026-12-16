@@ -30,7 +30,7 @@ export function normalizeEmail(raw: string): string {
   let local = email.slice(0, at);
   let domain = email.slice(at + 1);
   const plus = local.indexOf("+");
-  if (plus > 0) local = local.slice(0, plus);
+  if (plus >= 0) local = local.slice(0, plus);
   if (domain === "googlemail.com") domain = "gmail.com";
   if (domain === "gmail.com") local = local.replaceAll(".", "");
   if (!local) return "";
