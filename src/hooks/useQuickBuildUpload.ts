@@ -126,19 +126,38 @@ export function useQuickBuildUpload() {
           ? { file_base64: document.base64, media_type: "application/pdf", pdf_text: document.text }
           : { manuscript_html: document.html };
 
-      const { data, error } = await supabase.functions.invoke<QuickBuildResponse>(
-        "parse-sermon-manuscript",
-        {
-          body: {
-            ...documentBody,
-            file_name: file.name,
-            file_size_bytes: file.size,
-            translation,
-            campus_id: campusId,
-          },
+      const requestBody = {
+        ...documentBody,
+        file_name: file.name,
+        file_size_bytes: file.size,
+        translation,
+        campus_id: campusId,
+      };
+
+      // Development only: VITE_QUICK_BUILD_LOCAL_URL sends the upload to a local parser
+      // (scripts/local-parse/serve.ts) instead of the hosted function. Never set in production builds.
+      const localParserUrl = import.meta.env.DEV ? import.meta.env.VITE_QUICK_BUILD_LOCAL_URL : undefined;
+      let data: QuickBuildResponse | null = null;
+      let error: Error | null = null;
+      if (localParserUrl) {
+        try {
+          const res = await fetch(localParserUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
+            body: JSON.stringify(requestBody),
+          });
+          data = (await res.json()) as QuickBuildResponse;
+        } catch (e) {
+          error = e instanceof Error ? e : new Error("Local parser is not running");
+        }
+      } else {
+        const invoked = await supabase.functions.invoke<QuickBuildResponse>("parse-sermon-manuscript", {
+          body: requestBody,
           headers: { Authorization: `Bearer ${accessToken}` },
-        },
-      );
+        });
+        data = invoked.data ?? null;
+        error = invoked.error;
+      }
 
       let payload: QuickBuildResponse | null = data || null;
       if (error) {
