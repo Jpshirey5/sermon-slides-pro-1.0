@@ -30,6 +30,8 @@ import TrustCenter from "./pages/TrustCenter";
 import NotFound from "./pages/NotFound";
 import SessionTimeoutManager from "@/components/SessionTimeoutManager";
 import ErrorBoundary from "@/components/ErrorBoundary";
+import Try from "@/pages/Try";
+import TrialVerify from "@/pages/TrialVerify";
 import RouteTracker from "@/components/RouteTracker";
 import ScrollToRouteTop from "@/components/ScrollToRouteTop";
 import RecoveryRedirectHandler from "@/components/RecoveryRedirectHandler";
@@ -67,6 +69,8 @@ const App = () => (
               <Route path="/create" element={<ProtectedRoute><CreateSermon /></ProtectedRoute>} />
               <Route path="/create/review/:id" element={<ProtectedRoute><SermonReview /></ProtectedRoute>} />
               <Route path="/editor/:id" element={<ProtectedRoute><SlideEditor /></ProtectedRoute>} />
+              <Route path="/try" element={<Try />} />
+              <Route path="/trial/verify" element={<TrialVerify />} />
               <Route path="/login" element={<Login />} />
               <Route path="/signup" element={<SignUp />} />
               <Route path="/signup/complete" element={<SignupComplete />} />
