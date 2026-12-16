@@ -19,7 +19,7 @@ export const BEDROCK_MODEL_ID = Deno.env.get("QUICK_BUILD_MODEL_ID") ?? "us.anth
 const MAX_TOKENS = 12288;
 
 // Bump on every prompt/schema iteration so accuracy is comparable across versions.
-export const PROMPT_VERSION = "v4-2026-10-verse-text";
+export const PROMPT_VERSION = "v4-2026-12-sentence-guard";
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
@@ -265,6 +265,19 @@ export function stripOutlinePrefix(text: string): string {
   return current.length > 0 ? current : text.trim();
 }
 
+/**
+ * Deterministic backstop for the prompt's subpoint rule: a subpoint is a label or
+ * heading, never a prose sentence. Smaller models sometimes promote every bullet
+ * under a point to a subpoint; those bullets are body text. Long text (over 12
+ * words), or a longer-than-6-word line ending in sentence punctuation, is body text.
+ */
+export function looksLikeBodySentence(text: string): boolean {
+  const trimmed = text.trim();
+  const words = trimmed.split(/\s+/).filter(Boolean).length;
+  if (words > 12) return true;
+  return words > 6 && /[.!?]["'”’)]*$/.test(trimmed);
+}
+
 export interface ConvertedPayload {
   data: ParsedManuscript;
   warnings: string[];
@@ -322,6 +335,11 @@ export function convertToolPayload(value: unknown): ConvertedPayload {
     // A subpoint arriving before any point can't nest — treat it as a point so
     // its content isn't dropped.
     if (item.kind === "subpoint" && points.length > 0) {
+      // A prose sentence is body text, not a subpoint: drop the item, keep its scripture on the parent point.
+      if (looksLikeBodySentence(title)) {
+        addRawRefs(raws, points.length - 1, null);
+        continue;
+      }
       const parent = points[points.length - 1];
       parent.subpoints.push({ title });
       addRawRefs(raws, points.length - 1, parent.subpoints.length - 1);
