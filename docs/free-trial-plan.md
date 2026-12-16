@@ -7,7 +7,7 @@ Status: in progress on branch `free-trial` (decisions made 2026-12-16).
 | 1. Haiku eval | Done, live in production |
 | 2. Database | Migration written (`20261216130000_add_free_trial.sql`), **not applied** to the hosted database, not tested against a live Postgres |
 | 3. Guest parse | `trial-parse` function written and type-checked; shared pipeline extracted and verified. **Not deployed**; needs secrets `TRIAL_HASH_SALT`, `TURNSTILE_SECRET_KEY` |
-| 4. Email gate | Not started |
+| 4. Email gate | `trial-request-export` and `trial-verify-email` written and type-checked; not deployed. Sends through Resend (already configured). Verify link is `/trial/verify?token=...` (page not built yet) |
 | 5. Front end | Not started |
 | 6. Claim on signup | Not started |
 | 7. Abuse/cost controls | Limits and daily budget are in `trial-parse`; alerts and admin view not started |

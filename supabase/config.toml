@@ -66,6 +66,12 @@ verify_jwt = false
 [functions.trial-parse]
 verify_jwt = false
 
+[functions.trial-request-export]
+verify_jwt = false
+
+[functions.trial-verify-email]
+verify_jwt = false
+
 [functions.finalize-quick-build-parse]
 verify_jwt = false
 
