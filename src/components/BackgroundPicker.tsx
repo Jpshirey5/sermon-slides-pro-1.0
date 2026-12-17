@@ -18,7 +18,7 @@ interface BackgroundPickerProps {
   onBackgroundUpload: (file: File) => Promise<void>;
 }
 
-const gradientPresets = [
+export const gradientPresets = [
   { name: 'Burgundy', value: 'linear-gradient(135deg, #5c1e2b 0%, #3d1219 100%)' },
   { name: 'Deep Blue', value: 'linear-gradient(135deg, #1e3a5f 0%, #0d1b2a 100%)' },
   { name: 'Forest', value: 'linear-gradient(135deg, #1e4d2b 0%, #0d261a 100%)' },

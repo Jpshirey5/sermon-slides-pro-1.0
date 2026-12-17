@@ -1,6 +1,8 @@
 // Free trial: what the browser remembers so a refresh doesn't lose the deck.
 // Only the extracted deck and an opaque token are kept, never the manuscript.
 
+import type { SlideData } from "@/lib/export-pptx";
+
 const KEY = "ssp_trial_v1";
 const DEVICE_KEY = "ssp_trial_device";
 
@@ -11,6 +13,8 @@ export interface StoredTrial {
   series: string | null;
   date: string;
   formData: any;
+  /** The finished slides as the visitor has styled and edited them. Built from formData on first view. */
+  slides?: SlideData[];
   /** The confirmed email, used to pre-fill signup. Kept in this browser only, never in a URL. */
   email?: string;
   /** When the free download was first seen unlocked; the signup offer runs 48 hours from here. */

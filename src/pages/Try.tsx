@@ -3,17 +3,19 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { Link } from "react-router-dom";
-import { Loader2, UploadCloud, Trash2, AlertTriangle, Download, Mail, CheckCircle2, ChevronDown } from "lucide-react";
+import { Loader2, UploadCloud, AlertTriangle, Download, Mail, CheckCircle2, ChevronDown, Play } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { DEFAULT_TRANSLATION, TRANSLATION_OPTIONS } from "@/lib/translations";
+import { TrialDeckEditor } from "@/components/trial/TrialDeckEditor";
+import { SlideCanvas, slideNeedsVerse } from "@/components/trial/SlideCanvas";
+import type { SlideData } from "@/lib/export-pptx";
+import { gradientPresets } from "@/components/BackgroundPicker";
+import { DEFAULT_TRANSLATION } from "@/lib/translations";
 import { ACCEPTED_EXTENSIONS } from "@/lib/quick-build/constants";
 import { exportToPowerPoint } from "@/lib/export-pptx";
 import { exportToPdf } from "@/lib/export-pdf";
@@ -39,18 +41,21 @@ type Scripture = {
 type ExportFormat = "pptx" | "pdf" | "probundle";
 const EXPORT_LABELS: Record<ExportFormat, string> = { pptx: "PowerPoint", pdf: "PDF", probundle: "ProPresenter" };
 
-const countMissing = (formData: any): number =>
-  (formData?.points ?? []).reduce(
-    (n: number, p: any) => n + (p.scriptures ?? []).filter((s: Scripture) => !s.text?.trim()).length,
-    0,
-  );
+// The finished-looking default: a deep blue gradient with white serif text. (The paid editor starts
+// transparent for ProPresenter overlays, which looks unfinished in a preview.)
+const TRIAL_BACKGROUND = gradientPresets.find((g) => g.name === "Deep Blue")?.value ?? "linear-gradient(135deg, #1e3a5f 0%, #0d1b2a 100%)";
+
+const stripQuotes = (s: string) => s.replace(/^["\u201C](.*)["\u201D]$/s, "$1");
 
 const Try = () => {
   const [deck, setDeck] = useState<StoredTrial | null>(() => loadTrial());
-  const [translation, setTranslation] = useState(DEFAULT_TRANSLATION);
+  const translation = DEFAULT_TRANSLATION;
   const [dragActive, setDragActive] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState("");
   const [turnstileReset, setTurnstileReset] = useState(0);
+  const [selected, setSelected] = useState(0);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewIndex, setPreviewIndex] = useState(0);
   const [emailOpen, setEmailOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [consent, setConsent] = useState(false);
@@ -130,15 +135,6 @@ const Try = () => {
     saveTrial(next);
   }, []);
 
-  const updateFormData = (mutate: (fd: any) => void) => {
-    if (!deck) return;
-    const formData = structuredClone(deck.formData);
-    mutate(formData);
-    persist({ ...deck, formData });
-  };
-
-  const missing = useMemo(() => (deck ? countMissing(deck.formData) : 0), [deck]);
-
   const presentation = useMemo<SermonPresentation | null>(() => {
     if (!deck) return null;
     return {
@@ -154,6 +150,29 @@ const Try = () => {
     };
   }, [deck]);
 
+  // Build the finished slides the first time the deck is shown (including decks saved before this
+  // view existed). From then on the visitor's edits are the deck.
+  useEffect(() => {
+    if (!deck || deck.slides || !presentation) return;
+    const generated = generateSlidesFromPresentation(presentation).map((slide) => ({ ...slide, background: TRIAL_BACKGROUND }));
+    persist({ ...deck, slides: generated });
+  }, [deck, presentation, persist]);
+
+  const slides: SlideData[] = deck?.slides ?? [];
+  const missing = useMemo(() => slides.filter(slideNeedsVerse).length, [slides]);
+
+  const setSlides = (next: SlideData[]) => {
+    if (!deck) return;
+    const title = next.find((sl) => sl.type === "title")?.content.title;
+    persist({ ...deck, slides: next, title: title ?? deck.title });
+  };
+
+  const setTitle = (title: string) => {
+    if (!deck) return;
+    const next = (deck.slides ?? []).map((sl) => (sl.type === "title" ? { ...sl, content: { ...sl.content, title } } : sl));
+    persist({ ...deck, title, slides: next });
+  };
+
   // The signup offer: 25% off the first year for 48 hours after the free download unlocked.
   const offer = useMemo(() => {
     const annual = getPlanById("unlimited_annual");
@@ -163,25 +182,23 @@ const Try = () => {
     return { annual, monthly, active: msLeft > 0, hoursLeft: Math.max(1, Math.ceil(msLeft / 3_600_000)) };
   }, [deck?.grantedAt]);
 
-  const slideCount = useMemo(() => (presentation ? generateSlidesFromPresentation(presentation).length : 0), [presentation]);
-
   const doExport = async (format: ExportFormat) => {
-    if (!presentation || !deck) return;
+    if (!deck || !slides.length) return;
     setExporting(true);
     try {
       // ProPresenter slides use the no-quotation-marks verse layout.
-      const slides = generateSlidesFromPresentation({
-        ...presentation,
-        data: { ...presentation.data!, proPresenterMode: format === "probundle" },
-      });
-      const validation = validateSlidesForExport(slides);
+      const outgoing =
+        format === "probundle"
+          ? slides.map((sl) => (sl.type === "scripture" ? { ...sl, content: { ...sl.content, scripture: stripQuotes(sl.content.scripture ?? "") } } : sl))
+          : slides;
+      const validation = validateSlidesForExport(outgoing);
       if (!validation.isValid) {
         toast.error("Cannot export", { description: validation.errors.join(" ") });
         return;
       }
-      if (format === "pptx") await exportToPowerPoint(slides, deck.title);
-      else if (format === "pdf") await exportToPdf(slides, deck.title);
-      else await exportAsProBundle(slides, deck.title);
+      if (format === "pptx") await exportToPowerPoint(outgoing, deck.title);
+      else if (format === "pdf") await exportToPdf(outgoing, deck.title);
+      else await exportAsProBundle(outgoing, deck.title);
       persist({ ...deck, exported: true });
       toast.success(`Your ${EXPORT_LABELS[format]} file is downloading.`);
     } catch {
@@ -252,18 +269,7 @@ const Try = () => {
                 />
               </div>
 
-              <div className="mt-4 flex items-center gap-3">
-                <Label htmlFor="translation" className="text-sm text-muted-foreground">Verses not written out in your manuscript:</Label>
-                <Select value={translation} onValueChange={setTranslation}>
-                  <SelectTrigger id="translation" className="w-56"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {TRANSLATION_OPTIONS.map((t) => (
-                      <SelectItem key={t.code} value={t.code}>{t.code} — {t.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <p className="mt-2 text-xs text-muted-foreground">
+              <p className="mt-4 text-xs text-muted-foreground">
                 Verses you've written out in your manuscript are used exactly as written, in any translation. Only verses that are
                 missing get looked up, and only free translations (KJV, WEB, ASV) can be looked up.
               </p>
@@ -296,108 +302,78 @@ const Try = () => {
   }
 
   // ───── Review and edit screen ─────
-  const points: any[] = deck.formData?.points ?? [];
+  const sectionCount = (deck.formData?.points ?? []).length;
+  const firstMissing = slides.findIndex(slideNeedsVerse);
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="mx-auto max-w-3xl px-4 py-10">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex-1 min-w-[16rem]">
-            <Label htmlFor="deck-title" className="text-xs uppercase tracking-wide text-muted-foreground">Sermon title</Label>
+      <div className="mx-auto max-w-6xl px-4 py-8">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="min-w-[16rem] flex-1">
+            <p className="text-xs font-semibold uppercase tracking-wide text-primary">Your deck is ready</p>
             <Input
               id="deck-title"
+              aria-label="Sermon title"
               value={deck.title}
-              onChange={(e) => persist({ ...deck, title: e.target.value })}
-              className="mt-1 text-lg font-semibold"
+              onChange={(e) => setTitle(e.target.value)}
+              className="mt-1 h-auto border-0 bg-transparent px-0 text-2xl font-bold shadow-none focus-visible:ring-0 sm:text-3xl"
             />
-            <p className="mt-1 text-sm text-muted-foreground">{slideCount} slides · {points.length} sections</p>
+            <p className="text-sm text-muted-foreground">{slides.length} slides · {sectionCount} sections</p>
           </div>
-          {granted ? (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button size="lg" disabled={exporting}>
-                  {exporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
-                  Download <ChevronDown className="ml-2 h-4 w-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                {(Object.keys(EXPORT_LABELS) as ExportFormat[]).map((f) => (
-                  <DropdownMenuItem key={f} onSelect={() => void doExport(f)}>
-                    {EXPORT_LABELS[f]}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          ) : (
-            <Button size="lg" onClick={() => setEmailOpen(true)}>
-              <Download className="mr-2 h-4 w-4" /> Download free slides
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="lg" onClick={() => { setPreviewIndex(selected); setPreviewOpen(true); }} disabled={!slides.length}>
+              <Play className="mr-2 h-4 w-4" /> Preview
             </Button>
-          )}
+            {granted ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button size="lg" disabled={exporting}>
+                    {exporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
+                    Download <ChevronDown className="ml-2 h-4 w-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  {(Object.keys(EXPORT_LABELS) as ExportFormat[]).map((f) => (
+                    <DropdownMenuItem key={f} onSelect={() => void doExport(f)}>
+                      {EXPORT_LABELS[f]}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : (
+              <Button size="lg" onClick={() => setEmailOpen(true)}>
+                <Download className="mr-2 h-4 w-4" /> Download free slides
+              </Button>
+            )}
+          </div>
         </div>
 
         {missing > 0 && (
-          <div className="mt-6 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
+          <div className="mt-5 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
             <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
             <p className="text-sm text-amber-900">
-              {missing} verse{missing === 1 ? "" : "s"} weren't written out in your manuscript and aren't in a free translation, so
-              {missing === 1 ? " it needs" : " they need"} to be pasted in below. Without it, the slide shows just the reference.{" "}
+              {missing} verse{missing === 1 ? " wasn't" : "s weren't"} written out in your manuscript and
+              {missing === 1 ? " isn't" : " aren't"} in a free translation, so {missing === 1 ? "it needs" : "they need"} to be pasted in.
+              Slides marked with a warning show only the reference until then.{" "}
+              {firstMissing >= 0 && (
+                <button className="font-medium underline" onClick={() => setSelected(firstMissing)}>Go to the first one</button>
+              )}{" "}
               <Link to="/signup" className="underline">Create an account</Link> to look up more translations.
             </p>
           </div>
         )}
         {granted && grantedEmail && (
-          <div className="mt-6 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
+          <div className="mt-5 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
             <CheckCircle2 className="h-4 w-4" /> Email confirmed. Your free download is unlocked: PowerPoint, PDF or ProPresenter.
           </div>
         )}
 
-        <ol className="mt-6 space-y-4">
-          {points.map((point, pi) => (
-            <li key={point.id ?? pi} className="rounded-2xl border p-4">
-              <div className="flex items-center gap-2">
-                <Input
-                  value={point.title ?? ""}
-                  placeholder={point.type === "verse" ? "Scripture section" : "Point title"}
-                  onChange={(e) => updateFormData((fd) => { fd.points[pi].title = e.target.value; })}
-                  className="font-medium"
-                />
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  aria-label="Remove this section"
-                  onClick={() => updateFormData((fd) => { fd.points.splice(pi, 1); })}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-              </div>
-              {(point.scriptures ?? []).map((s: Scripture, si: number) => (
-                <div key={si} className="mt-3">
-                  <p className="text-sm font-medium">
-                    {s.reference} <span className="text-muted-foreground">({s.translation || deck.formData?.translation || DEFAULT_TRANSLATION})</span>
-                  </p>
-                  <Textarea
-                    value={s.text ?? ""}
-                    rows={3}
-                    placeholder="Paste the verse text here"
-                    className={!s.text?.trim() ? "border-amber-400" : ""}
-                    onChange={(e) =>
-                      updateFormData((fd) => {
-                        const target = fd.points[pi].scriptures[si];
-                        target.text = e.target.value;
-                        target.verses = undefined;
-                        target.needsScripture = !e.target.value.trim();
-                        target.source = "church";
-                      })
-                    }
-                  />
-                </div>
-              ))}
-            </li>
-          ))}
-        </ol>
+        <div className="mt-5">
+          <TrialDeckEditor slides={slides} onChange={setSlides} selected={selected} onSelect={setSelected} />
+        </div>
 
         {deck.exported && offer && (
-          <div className="mt-8 rounded-2xl border-2 border-primary/60 bg-primary/5 p-6">
+          <div className="mx-auto mt-8 max-w-3xl rounded-2xl border-2 border-primary/60 bg-primary/5 p-6">
             <h2 className="font-serif text-xl font-semibold">Your slides took minutes. Keep going.</h2>
             <p className="mt-2 text-sm text-muted-foreground">
               Sermon Slide Pro gives your whole church unlimited users and campuses, saved decks, and Quick Build every week, with
@@ -446,6 +422,32 @@ const Try = () => {
           </span>
         </div>
       </div>
+
+      <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
+        <DialogContent
+          className="max-w-6xl gap-0 border-0 bg-black p-0"
+          onKeyDown={(e) => {
+            if (e.key === "ArrowRight" || e.key === " ") setPreviewIndex((i) => Math.min(slides.length - 1, i + 1));
+            if (e.key === "ArrowLeft") setPreviewIndex((i) => Math.max(0, i - 1));
+          }}
+        >
+          <DialogHeader className="sr-only">
+            <DialogTitle>Slide preview</DialogTitle>
+            <DialogDescription>Use the arrow keys or click to move between slides.</DialogDescription>
+          </DialogHeader>
+          {slides[previewIndex] && (
+            <button
+              type="button"
+              className="block w-full cursor-pointer text-left"
+              onClick={() => setPreviewIndex((i) => (i >= slides.length - 1 ? 0 : i + 1))}
+              aria-label="Next slide"
+            >
+              <SlideCanvas slide={slides[previewIndex]} />
+            </button>
+          )}
+          <p className="py-2 text-center text-xs text-white/70">{previewIndex + 1} of {slides.length} · arrow keys or click to advance</p>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={emailOpen && !granted} onOpenChange={setEmailOpen}>
         <DialogContent>
