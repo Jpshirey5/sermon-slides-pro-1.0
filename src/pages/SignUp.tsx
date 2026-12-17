@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { loadTrial } from "@/lib/trial/storage";
+import { getTrialOffer, TRIAL_OFFER_PERCENT } from "@/lib/trial/offer";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
@@ -66,7 +67,14 @@ const SignUp = () => {
   const [loading, setLoading] = useState(false);
   const [showPlanSelection, setShowPlanSelection] = useState(false);
   const [planLoading, setPlanLoading] = useState<SubscriptionPlanId | null>(null);
-  const [selectedPlanId, setSelectedPlanId] = useState<SubscriptionPlanId | null>(preselectedPlan?.id || null);
+  // A visitor with an active free-trial offer starts on the annual plan with the discount showing.
+  const [trialOffer] = useState(() => {
+    const offer = getTrialOffer();
+    return offer?.active ? offer : null;
+  });
+  const [selectedPlanId, setSelectedPlanId] = useState<SubscriptionPlanId | null>(
+    preselectedPlan?.id || (trialOffer ? "unlimited_annual" : null),
+  );
   const [agreedToLegal, setAgreedToLegal] = useState(false);
   const [notice, setNotice] = useState<SignupNotice | null>(null);
 
@@ -530,7 +538,7 @@ const SignUp = () => {
       ]
     : [
         { title: "Create your account", detail: "Enter your details and secure your login.", complete: true },
-        { title: "Choose your plan", detail: "Pick Core or Team with monthly or annual billing.", complete: Boolean(showPlanSelection || preselectedPlan) },
+        { title: "Choose your plan", detail: "Monthly or annual billing, with unlimited users and campuses.", complete: Boolean(showPlanSelection || preselectedPlan) },
         { title: "Confirm email and finish checkout", detail: "We will send you to secure checkout after confirmation.", complete: false },
       ];
 
@@ -589,9 +597,18 @@ const SignUp = () => {
 
             {showPlanSelection || requiresPlanFirst ? (
               <div className="space-y-4">
+                {trialOffer && (
+                  <div className="mx-auto max-w-md rounded-2xl border-2 border-primary/60 bg-primary/5 p-4 text-center">
+                    <p className="font-semibold text-foreground">Your free-trial offer: {TRIAL_OFFER_PERCENT}% off your first year</p>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      Applied automatically at checkout on the annual plan. Offer ends in {trialOffer.hoursLeft} hour{trialOffer.hoursLeft === 1 ? "" : "s"}.
+                    </p>
+                  </div>
+                )}
                 <SubscriptionPlanPicker
                   title="Choose Your Plan"
-                  description="Select Core or Team with monthly or annual billing before creating your account."
+                  description="One plan with unlimited users and campuses. Pay annually or monthly."
+                  annualOffer={trialOffer ? { firstYearPrice: trialOffer.firstYearPrice, percent: TRIAL_OFFER_PERCENT } : null}
                   onSelectPlan={handleSelectPlan}
                   loadingPlanId={planLoading}
                   selectedPlanId={selectedPlanId}

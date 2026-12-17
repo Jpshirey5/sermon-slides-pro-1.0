@@ -25,7 +25,7 @@ import type { SermonPresentation } from "@/lib/presentations";
 import QuickBuildProgressIndicator from "@/components/quick-build/QuickBuildProgressIndicator";
 import TurnstileWidget, { TURNSTILE_SITE_KEY } from "@/components/trial/TurnstileWidget";
 import { useTrialParse } from "@/hooks/useTrialParse";
-import { getPlanById } from "@/lib/subscriptionPlans";
+import { getTrialOffer } from "@/lib/trial/offer";
 import { clearTrial, loadTrial, saveTrial, type StoredTrial } from "@/lib/trial/storage";
 import { isTrialFailure, trialExportStatus, trialRequestExport } from "@/lib/trial/api";
 
@@ -174,13 +174,7 @@ const Try = () => {
   };
 
   // The signup offer: 25% off the first year for 48 hours after the free download unlocked.
-  const offer = useMemo(() => {
-    const annual = getPlanById("unlimited_annual");
-    const monthly = getPlanById("unlimited_monthly");
-    if (!annual || !monthly || !deck?.grantedAt) return null;
-    const msLeft = new Date(deck.grantedAt).getTime() + 48 * 60 * 60 * 1000 - Date.now();
-    return { annual, monthly, active: msLeft > 0, hoursLeft: Math.max(1, Math.ceil(msLeft / 3_600_000)) };
-  }, [deck?.grantedAt]);
+  const offer = useMemo(() => getTrialOffer(deck?.grantedAt), [deck?.grantedAt]);
 
   const doExport = async (format: ExportFormat) => {
     if (!deck || !slides.length) return;
@@ -383,19 +377,23 @@ const Try = () => {
               {offer.active ? (
                 <>
                   <span className="font-semibold">25% off your first year:</span>{" "}
-                  <span className="line-through text-muted-foreground">{offer.annual.displayPrice}</span>{" "}
-                  <span className="text-lg font-bold">$292.50</span>
-                  <span className="text-muted-foreground"> for the first year, then {offer.annual.displayPrice}/year. Offer ends in {offer.hoursLeft} hour{offer.hoursLeft === 1 ? "" : "s"}.</span>
+                  <span className="line-through text-muted-foreground">{offer.annualPrice}</span>{" "}
+                  <span className="text-lg font-bold">{offer.firstYearPrice}</span>
+                  <span className="text-muted-foreground"> for the first year, then {offer.annualPrice}/year. Offer ends in {offer.hoursLeft} hour{offer.hoursLeft === 1 ? "" : "s"}.</span>
                 </>
               ) : (
                 <>
-                  <span className="text-lg font-bold">{offer.annual.displayPrice}</span>
-                  <span className="text-muted-foreground">/year, or {offer.monthly.displayPrice}/month. Annual is 2 months free.</span>
+                  <span className="text-lg font-bold">{offer.annualPrice}</span>
+                  <span className="text-muted-foreground">/year. Annual is 2 months free.</span>
                 </>
               )}
             </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Prefer to pay monthly? Monthly billing is also available at {offer.monthlyPrice}/month
+              {offer.active ? " (the 25% offer applies to the annual plan)" : ""}.
+            </p>
             <Button asChild size="lg" className="mt-4">
-              <Link to={`/signup?priceId=${encodeURIComponent(offer.annual.priceId)}`}>
+              <Link to={`/signup?priceId=${encodeURIComponent(offer.annualPriceId)}`}>
                 {offer.active ? "Claim 25% off and create my account" : "Create my account"}
               </Link>
             </Button>
