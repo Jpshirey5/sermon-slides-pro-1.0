@@ -31,7 +31,7 @@ const sections = [
   {
     title: "Third-Party Services",
     body: [
-      "Sermon Slide Pro relies on a small set of service providers to operate core parts of the product. Supabase supports authentication, database, and storage infrastructure. Stripe supports subscription billing and payment flows. Resend supports certain transactional email delivery. API.Bible supports scripture retrieval and translation delivery. Anthropic (Claude API) supports AI-assisted sermon analysis and slide generation, as described in the “AI-Assisted Sermon Generation” section.",
+      "Sermon Slide Pro relies on a small set of service providers to operate core parts of the product. Supabase supports authentication, database, and storage infrastructure. Stripe supports subscription billing and payment flows. Resend supports certain transactional email delivery. API.Bible supports scripture retrieval and translation delivery. Amazon Web Services (Amazon Bedrock) supports AI-assisted sermon analysis and slide generation, as described in the “AI-Assisted Sermon Generation” section. Cloudflare supports website delivery and the bot check used on our free trial.",
       "These providers may process data on our behalf only as needed to support their role in delivering the service.",
     ],
   },
@@ -53,8 +53,8 @@ const sections = [
   {
     title: "AI-Assisted Sermon Generation",
     body: [
-      "Sermon Slide Pro includes AI-assisted features that read sermon outlines or manuscripts you upload, identify the main points and scripture references in that content, and use them to help build your slides. To power these features, we use Anthropic’s Claude API as a sub-processor. When you use an AI-assisted feature, the relevant sermon text is sent to Anthropic solely to generate the requested output, and the AI response is returned to Sermon Slide Pro for use in your presentation.",
-      "Anthropic processes this content only to return a result for that request. Under Anthropic’s API terms, content sent through the Claude API is not used to train Anthropic’s models and is not retained beyond what is needed to deliver the response and meet Anthropic’s standard operational and safety requirements.",
+      "Sermon Slide Pro includes AI-assisted features that read sermon outlines or manuscripts you upload, identify the main points and scripture references in that content, and use them to help build your slides. To power these features, we use Amazon Web Services (Amazon Bedrock) as a sub-processor to run Anthropic’s Claude models. When you use an AI-assisted feature, the relevant sermon text is sent to Amazon Bedrock, in AWS data centers in the United States, solely to generate the requested output, and the AI response is returned to Sermon Slide Pro for use in your presentation.",
+      "Amazon Bedrock processes this content only to return a result for that request. Under AWS’s published Amazon Bedrock terms, content sent to Bedrock is not used to train the underlying models and is not shared with the model provider. We do not control AWS’s internal operations, and AWS may apply its standard operational and security safeguards.",
       "Sermon Slide Pro does not sell, share, or repurpose your sermon content outside the platform. Saved sermons, slides, points, and verses remain inside the Sermon Slide Pro infrastructure (hosted on Supabase) and are used only to operate the service for you and your team. You can stop using AI-assisted features at any time without losing access to the rest of the platform.",
     ],
   },
