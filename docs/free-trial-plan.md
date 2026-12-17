@@ -11,7 +11,7 @@ Status: in progress on branch `free-trial` (decisions made 2026-12-16).
 | 5. Front end | First slice built: `/try` (upload, review/edit, email step, one free download in PowerPoint, PDF or ProPresenter) and `/trial/verify`. Checked in a browser with a seeded deck; the upload path has not run against a deployed `trial-parse`. Landing page now links to `/try` (hero button, pricing note) and copy lists PDF as an export. Not yet: Turnstile site key (`VITE_TURNSTILE_SITE_KEY`), slide preview |
 | 6. Claim on signup | Built: signup pre-fills the confirmed email from browser storage (never the URL); first dashboard load saves the deck to the account and calls `trial-claim` (deployed). Only works in the same browser |
 | 7. Abuse/cost controls | Limits and daily budget are in `trial-parse`; alerts and admin view not started |
-| 8. Copy and policy | Not started |
+| 8. Copy and policy | Done as drafts: landing/pricing copy, Privacy Policy (trial section, AWS Bedrock named), Terms. Needs legal review |
 
 ## Goal
 
