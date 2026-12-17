@@ -1,11 +1,11 @@
-// The free-trial signup offer: 25% off the first year of the annual plan, for 48 hours after the
+// The free-trial signup offer: 25% off the first year of the annual plan, for 24 hours after the
 // visitor's free download unlocked. This is only for display; the server re-checks the trial token
 // and download time before it applies the Stripe coupon.
 
 import { getPlanById } from "@/lib/subscriptionPlans";
 import { loadTrial } from "@/lib/trial/storage";
 
-export const TRIAL_OFFER_HOURS = 48;
+export const TRIAL_OFFER_HOURS = 24;
 export const TRIAL_OFFER_PERCENT = 25;
 
 export interface TrialOffer {
