@@ -136,3 +136,26 @@ revoke all on function public.trial_purge_expired() from public, anon, authentic
 grant execute on function public.trial_reserve_parse(integer) to service_role;
 grant execute on function public.trial_release_parse() to service_role;
 grant execute on function public.trial_purge_expired() to service_role;
+
+-- Delete expired trial data every night. Same pattern as the telemetry cleanup: if pg_cron
+-- is unavailable the function still exists and must be scheduled another way.
+do $$
+begin
+  begin
+    create extension if not exists pg_cron;
+  exception
+    when insufficient_privilege or undefined_file or feature_not_supported then
+      raise notice 'pg_cron unavailable; trial_purge_expired created without automatic scheduling.';
+  end;
+
+  if exists (select 1 from pg_extension where extname = 'pg_cron') then
+    if not exists (select 1 from cron.job where jobname = 'purge-expired-trials-daily') then
+      perform cron.schedule(
+        'purge-expired-trials-daily',
+        '30 4 * * *',
+        $job$select public.trial_purge_expired();$job$
+      );
+    end if;
+  end if;
+end;
+$$;

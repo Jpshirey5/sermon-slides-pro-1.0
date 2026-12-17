@@ -20,6 +20,15 @@ const sections = [
     ],
   },
   {
+    title: "Free Trial Without an Account",
+    body: [
+      "You can try Quick Build without creating an account. When you upload a manuscript, we read it to find your points and scripture references and build your slides. We do not keep the file you upload. We keep only the slide content that was extracted from it (titles, points, and scripture text), linked to a random code stored in your browser, for up to 7 days so you can come back to it and so it can be added to your account if you sign up. Expired trial content is then deleted.",
+      "To download your slides without an account, you confirm an email address. We use it to send a confirmation link and to allow one free download per person. If you tick the optional box, we will also send you occasional product tips and news, and you can unsubscribe at any time. We keep a record of confirmed trial emails to enforce the one-free-download limit.",
+      "To prevent abuse of the free trial, we use a bot check provided by Cloudflare (Turnstile) and keep one-way, salted hashes of your IP address and of a random identifier stored in your browser. We do not store your raw IP address for this purpose. These hashes are deleted with the rest of the trial data.",
+      "The AI-assisted analysis described below applies to the free trial in the same way as it does for accounts.",
+    ],
+  },
+  {
     title: "Third-Party Services",
     body: [
       "Sermon Slide Pro relies on a small set of service providers to operate core parts of the product. Supabase supports authentication, database, and storage infrastructure. Stripe supports subscription billing and payment flows. Resend supports certain transactional email delivery. API.Bible supports scripture retrieval and translation delivery. Anthropic (Claude API) supports AI-assisted sermon analysis and slide generation, as described in the “AI-Assisted Sermon Generation” section.",
@@ -30,6 +39,7 @@ const sections = [
     title: "Cookies, Local Storage, and Product Telemetry",
     body: [
       "We use browser storage and similar technologies to support sign-in, saved preferences, product tours, session handling, checkout continuity, and other functional parts of the app.",
+      "The free trial stores your in-progress slides and a random trial code in your browser's local storage so a refresh does not lose your work. You can clear it at any time from your browser settings, or with the Start over button.",
       "We may also collect limited telemetry and diagnostic information to understand product usage and troubleshoot issues. We design that telemetry to avoid including sermon content where reasonably possible.",
     ],
   },
