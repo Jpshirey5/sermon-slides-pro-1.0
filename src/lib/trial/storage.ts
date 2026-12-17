@@ -13,6 +13,8 @@ export interface StoredTrial {
   formData: any;
   /** The confirmed email, used to pre-fill signup. Kept in this browser only, never in a URL. */
   email?: string;
+  /** When the free download was first seen unlocked; the signup offer runs 48 hours from here. */
+  grantedAt?: string;
   exported?: boolean;
 }
 

@@ -125,3 +125,12 @@ How signup works today (`src/pages/SignUp.tsx`): `supabase.auth.signUp`, then a 
 
 - **Interactive demo with a canned sample sermon.** Zero cost, no backend. Can ship before any of the above and stay as the fallback if the daily budget is reached.
 - **Deterministic template parser** (no AI). Would remove the cost entirely and could power the demo with a real parse of the sample.
+
+
+## Update 2026-12-17: single plan and trial offer
+
+- **One plan for new customers:** Sermon Slide Pro, $390/year or $39/month, unlimited users and campuses, Quick Build fair use 200/month. Annual is shown first. Core ($19/$190) and Team ($49/$490) stay for existing subscribers only.
+- **Stripe (live):** product `prod_Vp7Oty6rdtBKX4`; prices monthly `price_1UnTA1P2Yr0z0IcsHwOOOepE`, annual `price_1UnTA2P2Yr0z0Icsu5AUmmAu`; coupon `TRIAL_FIRST_YEAR_25` (25% off, once).
+- **Database:** new prices map to the existing `team` tier. Campus cap raised 5 to 100 (migration `raise_campus_cap`, applied).
+- **Trial offer:** after the free download, `/try` shows 25% off the first year of the annual plan for 48 hours. `create-signup-checkout` verifies the trial token and download time on the server before applying the coupon. Verified live: annual with a token is $292.50; annual without is $390; monthly is never discounted.
+- **Deployed:** stripe-webhook, check-subscription, customer-portal, create-checkout, create-signup-checkout, admin-api. NOT deployed: parse-sermon-manuscript (still old code; the 200/month team limit and the shared pipeline go out with the merge).

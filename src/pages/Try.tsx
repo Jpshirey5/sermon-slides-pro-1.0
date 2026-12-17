@@ -23,6 +23,7 @@ import type { SermonPresentation } from "@/lib/presentations";
 import QuickBuildProgressIndicator from "@/components/quick-build/QuickBuildProgressIndicator";
 import TurnstileWidget, { TURNSTILE_SITE_KEY } from "@/components/trial/TurnstileWidget";
 import { useTrialParse } from "@/hooks/useTrialParse";
+import { getPlanById } from "@/lib/subscriptionPlans";
 import { clearTrial, loadTrial, saveTrial, type StoredTrial } from "@/lib/trial/storage";
 import { isTrialFailure, trialExportStatus, trialRequestExport } from "@/lib/trial/api";
 
@@ -77,7 +78,7 @@ const Try = () => {
       if (!isTrialFailure(res) && res.granted) {
         setGranted(true);
         setGrantedEmail(res.email);
-        if (res.email) persist({ ...deck, email: res.email });
+        if (res.email) persist({ ...deck, email: res.email, grantedAt: deck.grantedAt ?? new Date().toISOString() });
       } else if (isTrialFailure(res) && res.error_code === "INVALID_TRIAL") {
         clearTrial();
         setDeck(null);
@@ -97,7 +98,7 @@ const Try = () => {
       if (!isTrialFailure(res) && res.granted) {
         setGranted(true);
         setGrantedEmail(res.email);
-        if (res.email) persist({ ...deck, email: res.email });
+        if (res.email) persist({ ...deck, email: res.email, grantedAt: deck.grantedAt ?? new Date().toISOString() });
       }
     }, 4000);
     return () => window.clearInterval(id);
@@ -152,6 +153,15 @@ const Try = () => {
       data: { ...deck.formData, title: deck.title, series: deck.series, date: deck.date },
     };
   }, [deck]);
+
+  // The signup offer: 25% off the first year for 48 hours after the free download unlocked.
+  const offer = useMemo(() => {
+    const annual = getPlanById("unlimited_annual");
+    const monthly = getPlanById("unlimited_monthly");
+    if (!annual || !monthly || !deck?.grantedAt) return null;
+    const msLeft = new Date(deck.grantedAt).getTime() + 48 * 60 * 60 * 1000 - Date.now();
+    return { annual, monthly, active: msLeft > 0, hoursLeft: Math.max(1, Math.ceil(msLeft / 3_600_000)) };
+  }, [deck?.grantedAt]);
 
   const slideCount = useMemo(() => (presentation ? generateSlidesFromPresentation(presentation).length : 0), [presentation]);
 
@@ -385,6 +395,36 @@ const Try = () => {
             </li>
           ))}
         </ol>
+
+        {deck.exported && offer && (
+          <div className="mt-8 rounded-2xl border-2 border-primary/60 bg-primary/5 p-6">
+            <h2 className="font-serif text-xl font-semibold">Your slides took minutes. Keep going.</h2>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Sermon Slide Pro gives your whole church unlimited users and campuses, saved decks, and Quick Build every week, with
+              PowerPoint, PDF and ProPresenter export.
+            </p>
+            <p className="mt-4 text-sm">
+              {offer.active ? (
+                <>
+                  <span className="font-semibold">25% off your first year:</span>{" "}
+                  <span className="line-through text-muted-foreground">{offer.annual.displayPrice}</span>{" "}
+                  <span className="text-lg font-bold">$292.50</span>
+                  <span className="text-muted-foreground"> for the first year, then {offer.annual.displayPrice}/year. Offer ends in {offer.hoursLeft} hour{offer.hoursLeft === 1 ? "" : "s"}.</span>
+                </>
+              ) : (
+                <>
+                  <span className="text-lg font-bold">{offer.annual.displayPrice}</span>
+                  <span className="text-muted-foreground">/year, or {offer.monthly.displayPrice}/month. Annual is 2 months free.</span>
+                </>
+              )}
+            </p>
+            <Button asChild size="lg" className="mt-4">
+              <Link to={`/signup?priceId=${encodeURIComponent(offer.annual.priceId)}`}>
+                {offer.active ? "Claim 25% off and create my account" : "Create my account"}
+              </Link>
+            </Button>
+          </div>
+        )}
 
         <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t pt-6 text-sm text-muted-foreground">
           <button
