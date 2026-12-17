@@ -18,7 +18,7 @@ const FEATURES_BY_TIER: Record<"core" | "team", TierFeatures> = {
       "Up to 3 users",
       "AI Quick Builder — 25 shared generations/month",
       "Unlimited presentation creation",
-      "Unlimited PowerPoint and ProPresenter exports",
+      "Unlimited exports to PowerPoint, PDF and ProPresenter",
       "Saved presentations and editing history",
       "Verses pulled from your manuscript, every week",
       "Best for small church teams",
@@ -68,8 +68,9 @@ const Pricing = () => {
             Simple, Transparent Pricing
           </h2>
           <p className="text-lg text-muted-foreground">
-            Choose the plan that fits your church. Every plan includes AI Quick Build and PowerPoint and
-            ProPresenter export.
+            Choose the plan that fits your church. Every plan includes AI Quick Build and PowerPoint, PDF and
+            ProPresenter export. Want to see it first?{" "}
+            <a href="/try" className="underline">Try it free with your own manuscript</a>, no account needed.
           </p>
         </motion.div>
 

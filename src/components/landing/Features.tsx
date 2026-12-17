@@ -20,7 +20,7 @@ const features = [
     icon: FileDown,
     title: "Export Anywhere",
     description:
-      "Build your deck first, then export to PowerPoint (.pptx) or ProPresenter (.probundle).",
+      "Build your deck first, then export to PowerPoint (.pptx), PDF, or ProPresenter (.probundle).",
   },
   {
     icon: BookOpen,

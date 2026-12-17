@@ -8,7 +8,7 @@ Status: in progress on branch `free-trial` (decisions made 2026-12-16).
 | 2. Database | Migration written (`20261216130000_add_free_trial.sql`), **not applied** to the hosted database, not tested against a live Postgres |
 | 3. Guest parse | `trial-parse` function written and type-checked; shared pipeline extracted and verified. **Not deployed**; needs secrets `TRIAL_HASH_SALT`, `TURNSTILE_SECRET_KEY` |
 | 4. Email gate | `trial-request-export` and `trial-verify-email` written and type-checked; not deployed. Sends through Resend (already configured). Verify link is `/trial/verify?token=...` (page not built yet) |
-| 5. Front end | First slice built: `/try` (upload, review/edit, email step, one free download in PowerPoint, PDF or ProPresenter) and `/trial/verify`. Checked in a browser with a seeded deck; the upload path has not run against a deployed `trial-parse`. Not yet: landing-page entry point, Turnstile site key (`VITE_TURNSTILE_SITE_KEY`), slide preview |
+| 5. Front end | First slice built: `/try` (upload, review/edit, email step, one free download in PowerPoint, PDF or ProPresenter) and `/trial/verify`. Checked in a browser with a seeded deck; the upload path has not run against a deployed `trial-parse`. Landing page now links to `/try` (hero button, pricing note) and copy lists PDF as an export. Not yet: Turnstile site key (`VITE_TURNSTILE_SITE_KEY`), slide preview |
 | 6. Claim on signup | Not started |
 | 7. Abuse/cost controls | Limits and daily budget are in `trial-parse`; alerts and admin view not started |
 | 8. Copy and policy | Not started |
