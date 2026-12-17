@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { loadTrial } from "@/lib/trial/storage";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
@@ -100,6 +101,15 @@ const SignUp = () => {
       "You haven’t completed signup yet. If you leave now, you’ll need to start the signup process over.",
     );
   }, [checkoutStatus]);
+
+  // A visitor who confirmed their email in the free trial gets it pre-filled (never from the URL).
+  const [hasTrialDeck] = useState(() => Boolean(loadTrial()));
+  useEffect(() => {
+    if (inviteParam || legacyInviteToken) return;
+    const trialEmail = loadTrial()?.email;
+    if (trialEmail) setEmail((current) => current || trialEmail);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     if (!legacyInviteToken) return;
@@ -661,6 +671,11 @@ const SignUp = () => {
                     required
                   />
                 </div>
+                {hasTrialDeck && (
+                  <p className="rounded-lg bg-primary/10 p-3 text-sm">
+                    Your free trial slides will be saved to your new account once you're signed in.
+                  </p>
+                )}
                 <div className="space-y-2">
                   <Label htmlFor="email">Email</Label>
                   <Input id="email" type="email" placeholder="you@church.org" value={email} onChange={(e) => setEmail(e.target.value)} className="h-12" required disabled={isEmailLocked} />

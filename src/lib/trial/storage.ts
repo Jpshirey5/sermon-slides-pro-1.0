@@ -11,6 +11,8 @@ export interface StoredTrial {
   series: string | null;
   date: string;
   formData: any;
+  /** The confirmed email, used to pre-fill signup. Kept in this browser only, never in a URL. */
+  email?: string;
   exported?: boolean;
 }
 

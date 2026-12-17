@@ -77,6 +77,7 @@ const Try = () => {
       if (!isTrialFailure(res) && res.granted) {
         setGranted(true);
         setGrantedEmail(res.email);
+        if (res.email) persist({ ...deck, email: res.email });
       } else if (isTrialFailure(res) && res.error_code === "INVALID_TRIAL") {
         clearTrial();
         setDeck(null);
@@ -96,6 +97,7 @@ const Try = () => {
       if (!isTrialFailure(res) && res.granted) {
         setGranted(true);
         setGrantedEmail(res.email);
+        if (res.email) persist({ ...deck, email: res.email });
       }
     }, 4000);
     return () => window.clearInterval(id);

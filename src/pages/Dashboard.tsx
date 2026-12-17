@@ -38,6 +38,7 @@ import {
 } from "@/lib/presentations";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
+import { claimTrialDeck } from "@/lib/trial/claim";
 import { logError, trackEvent } from "@/lib/monitoring";
 import ProductTour, { type ProductTourStep } from "@/components/ProductTour";
 import {
@@ -169,6 +170,24 @@ const Dashboard = () => {
   useEffect(() => {
     trackEvent("dashboard_viewed");
   }, []);
+
+  // A free-trial deck made in this browser is saved into the account on first arrival.
+  useEffect(() => {
+    if (!accountId) return;
+    let cancelled = false;
+    claimTrialDeck().then((savedId) => {
+      if (cancelled || !savedId) return;
+      toast.success("Your free trial slides were saved to your account.", {
+        action: { label: "Open", onClick: () => navigate(`/editor/${savedId}`) },
+        duration: 10000,
+      });
+      void refreshDashboardPresentations();
+    });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [accountId]);
 
   useEffect(() => {
     if (searchParams.get("checkout") === "success") {

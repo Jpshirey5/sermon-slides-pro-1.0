@@ -1,5 +1,5 @@
 -- Free trial: let a visitor upload a manuscript and see/edit the full deck with no
--- account. One free PowerPoint export is granted after a verified email (soft gate);
+-- account. One free download (PowerPoint, PDF or ProPresenter) is granted after a verified email (soft gate);
 -- the verified email then pre-fills signup and the held deck is claimed on signup.
 --
 -- Privacy: only the extracted deck is stored, never the manuscript, HTML or PDF.
@@ -46,7 +46,9 @@ alter table public.trial_parses enable row level security;
 -- "+tag" aliases removed, so one person cannot mint extra trials from variants.
 create table if not exists public.trial_emails (
   id uuid primary key default gen_random_uuid(),
-  session_id uuid not null references public.trial_sessions(id) on delete cascade,
+  -- Nullable and set null on delete: the record that an email used its free export must
+  -- outlive the short-lived session, or the one-free-download limit would reset.
+  session_id uuid references public.trial_sessions(id) on delete set null,
   normalized_email text not null,
   display_email text not null,
   verification_token_hash text,
@@ -121,8 +123,13 @@ as $$
 declare
   v_deleted integer;
 begin
+  -- Unconfirmed email requests are not needed once they are a week old. Emails that
+  -- received their free export are kept, to enforce one free download per person.
+  delete from public.trial_emails
+   where export_granted_at is null and created_at < now() - interval '7 days';
   delete from public.trial_sessions
-   where expires_at < now() and status <> 'claimed';
+   where (expires_at < now() and status <> 'claimed')
+      or (status = 'claimed' and created_at < now() - interval '30 days');
   get diagnostics v_deleted = row_count;
   delete from public.trial_budget where day < (now() at time zone 'utc')::date - 90;
   return v_deleted;
