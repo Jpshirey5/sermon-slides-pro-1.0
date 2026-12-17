@@ -20,7 +20,7 @@ const SubscriptionPlanPicker = ({
   selectedPlanId = null,
   selectionMode = "submit",
 }: SubscriptionPlanPickerProps) => {
-  const [billingInterval, setBillingInterval] = useState<BillingInterval>("monthly");
+  const [billingInterval, setBillingInterval] = useState<BillingInterval>(selectedPlanId?.endsWith("_monthly") ? "monthly" : "annual");
 
   const featureHighlights: Record<string, string> = {
     core: "Up to 3 users • 25 shared AI Quick Build generations/month",
@@ -44,8 +44,8 @@ const SubscriptionPlanPicker = ({
           aria-label="Billing interval"
         >
           {([
-            { value: "monthly", label: "Monthly" },
             { value: "annual", label: "Annual" },
+            { value: "monthly", label: "Monthly" },
           ] as const).map((option) => {
             const active = billingInterval === option.value;
 

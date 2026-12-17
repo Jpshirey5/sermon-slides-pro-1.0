@@ -39,7 +39,7 @@ const FEATURES_BY_TIER: Record<"core" | "team", TierFeatures> = {
 const Pricing = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const [billingInterval, setBillingInterval] = useState<BillingInterval>("monthly");
+  const [billingInterval, setBillingInterval] = useState<BillingInterval>("annual");
 
   const handleUpgrade = (priceId?: string) => {
     if (user) {
@@ -87,8 +87,8 @@ const Pricing = () => {
             aria-label="Billing interval"
           >
             {([
-              { value: "monthly", label: "Monthly" },
               { value: "annual", label: "Annual" },
+              { value: "monthly", label: "Monthly" },
             ] as const).map((option) => {
               const active = billingInterval === option.value;
 
@@ -119,7 +119,7 @@ const Pricing = () => {
             className="max-w-md mx-auto mb-10"
           >
             <div className="rounded-full border border-primary/20 bg-white px-6 py-3 text-center shadow-soft">
-              <p className="text-sm font-medium text-primary">Save 2 months with Annual Billing</p>
+              <p className="text-sm font-medium text-primary">Annual billing: get 2 months free</p>
             </div>
           </motion.div>
         )}
