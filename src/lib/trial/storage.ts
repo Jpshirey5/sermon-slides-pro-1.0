@@ -17,7 +17,7 @@ export interface StoredTrial {
   slides?: SlideData[];
   /** The confirmed email, used to pre-fill signup. Kept in this browser only, never in a URL. */
   email?: string;
-  /** When the free download was first seen unlocked; the signup offer runs 48 hours from here. */
+  /** When the free download was first seen unlocked; the signup offer runs 24 hours from here. */
   grantedAt?: string;
   exported?: boolean;
 }
@@ -55,6 +55,25 @@ export function saveTrial(trial: StoredTrial): void {
     localStorage.setItem(KEY, JSON.stringify(trial));
   } catch {
     // storage full or blocked: the deck still works for this visit
+  }
+}
+
+const USED_KEY = "ssp_trial_used_v1";
+
+/** Remembers, after the deck itself is gone, that this browser already got its free deck. */
+export function markTrialUsed(): void {
+  try {
+    if (!localStorage.getItem(USED_KEY)) localStorage.setItem(USED_KEY, new Date().toISOString());
+  } catch {
+    // ignore
+  }
+}
+
+export function hasUsedTrial(): boolean {
+  try {
+    return Boolean(localStorage.getItem(USED_KEY));
+  } catch {
+    return false;
   }
 }
 

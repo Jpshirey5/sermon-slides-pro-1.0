@@ -117,11 +117,29 @@ serve(async (req) => {
       }
     }
 
+    // One free deck per person: this browser already earned a free download with another email.
+    if (sessionHashes?.device_hash) {
+      const { count: deviceGrants } = await admin
+        .from("trial_emails")
+        .select("id", { count: "exact", head: true })
+        .eq("device_hash", sessionHashes.device_hash)
+        .not("export_granted_at", "is", null);
+      if ((deviceGrants ?? 0) > 0) {
+        return fail("DEVICE_USED", "This browser has already used its free download. Create an account to keep building.", 409);
+      }
+    }
+
     // Grant. The unique index on normalized_email (where granted) stops a double grant.
     const now = new Date().toISOString();
     const { error: grantError } = await admin
       .from("trial_emails")
-      .update({ verified_at: now, export_granted_at: now, verification_token_hash: null })
+      .update({
+        verified_at: now,
+        export_granted_at: now,
+        verification_token_hash: null,
+        device_hash: sessionHashes?.device_hash ?? null,
+        ip_hash: sessionHashes?.ip_hash ?? null,
+      })
       .eq("id", row.id);
     if (grantError) {
       if (grantError.code === "23505") {

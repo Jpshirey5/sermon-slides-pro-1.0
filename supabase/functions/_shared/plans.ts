@@ -11,4 +11,4 @@ export const UNLIMITED_PRICE_ANNUAL =
 /** Stripe coupon for trial visitors: 25% off the first payment of the annual plan. */
 export const TRIAL_COUPON_ID = "TRIAL_FIRST_YEAR_25";
 /** How long after the free download the offer stays valid. */
-export const TRIAL_OFFER_HOURS = 48;
+export const TRIAL_OFFER_HOURS = 24;

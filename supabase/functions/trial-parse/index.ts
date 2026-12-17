@@ -20,7 +20,7 @@ const TRIAL_MODEL_ID = Deno.env.get("QUICK_BUILD_TRIAL_MODEL_ID") ?? "us.anthrop
 const MAX_MANUSCRIPT_CHARS = 200_000;
 const MAX_HTML_CHARS = 400_000;
 const MAX_PDF_BYTES = 10 * 1024 * 1024;
-const TRIAL_LIFETIME_DAYS = 7;
+const TRIAL_LIFETIME_DAYS = 3;
 const ALLOWED_ORIGINS = [
   "https://sermonslidepro.com",
   "https://www.sermonslidepro.com",
@@ -91,6 +91,20 @@ serve(async (req) => {
     const deviceId = typeof body?.device_id === "string" ? body.device_id.slice(0, 128) : "";
     const ipHash = ip ? await hashWithSalt(ip, salt) : null;
     const deviceHash = deviceId ? await hashWithSalt(deviceId, salt) : null;
+
+    // One free deck per person: a browser that already received its free download can't build another.
+    if (deviceHash) {
+      const { count: usedCount, error: usedError } = await admin
+        .from("trial_emails")
+        .select("id", { count: "exact", head: true })
+        .eq("device_hash", deviceHash)
+        .not("export_granted_at", "is", null);
+      if (usedError) throw new Error(usedError.message);
+      if ((usedCount ?? 0) > 0) {
+        return fail("TRIAL_USED", "You've already used your free deck. Create an account to keep building as many sermons as you like.", 403);
+      }
+    }
+
     const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
     const maxPerIp = intFromEnv("TRIAL_MAX_PER_IP", 3);
     const maxPerDevice = intFromEnv("TRIAL_MAX_PER_DEVICE", 2);

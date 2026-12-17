@@ -26,7 +26,7 @@ import QuickBuildProgressIndicator from "@/components/quick-build/QuickBuildProg
 import TurnstileWidget, { TURNSTILE_SITE_KEY } from "@/components/trial/TurnstileWidget";
 import { useTrialParse } from "@/hooks/useTrialParse";
 import { getTrialOffer } from "@/lib/trial/offer";
-import { clearTrial, loadTrial, saveTrial, type StoredTrial } from "@/lib/trial/storage";
+import { clearTrial, hasUsedTrial, loadTrial, markTrialUsed, saveTrial, type StoredTrial } from "@/lib/trial/storage";
 import { isTrialFailure, trialExportStatus, trialRequestExport } from "@/lib/trial/api";
 
 type Scripture = {
@@ -158,6 +158,14 @@ const Try = () => {
     persist({ ...deck, slides: generated });
   }, [deck, presentation, persist]);
 
+  // Once the free download unlocks, remember it in this browser even after the deck is deleted.
+  useEffect(() => {
+    if (deck?.grantedAt) markTrialUsed();
+  }, [deck?.grantedAt]);
+  useEffect(() => {
+    if (error?.code === "TRIAL_USED") markTrialUsed();
+  }, [error?.code]);
+
   const slides: SlideData[] = deck?.slides ?? [];
   const missing = useMemo(() => slides.filter(slideNeedsVerse).length, [slides]);
 
@@ -173,7 +181,7 @@ const Try = () => {
     persist({ ...deck, title, slides: next });
   };
 
-  // The signup offer: 25% off the first year for 48 hours after the free download unlocked.
+  // The signup offer: 25% off the first year for 24 hours after the free download unlocked.
   const offer = useMemo(() => getTrialOffer(deck?.grantedAt), [deck?.grantedAt]);
 
   const doExport = async (format: ExportFormat) => {
@@ -233,7 +241,19 @@ const Try = () => {
             Drop in your Word or PDF manuscript and see your full slide deck in under a minute. No account needed.
           </p>
 
-          {busy ? (
+          {!busy && !error && hasUsedTrial() ? (
+            <div className="mt-8 rounded-2xl border-2 border-primary/60 bg-primary/5 p-6">
+              <h2 className="font-serif text-xl font-semibold">You've used your free deck</h2>
+              <p className="mt-2 text-sm text-muted-foreground">
+                The free trial includes one deck per person. Create an account to build as many sermons as you like, with unlimited users
+                and campuses, saved decks, and PowerPoint, PDF and ProPresenter export.
+              </p>
+              <p className="mt-2 text-sm text-muted-foreground">
+                {getTrialOffer()?.annualPrice ?? "$390"}/year, or {getTrialOffer()?.monthlyPrice ?? "$39"}/month if you prefer to pay monthly.
+              </p>
+              <Button asChild size="lg" className="mt-4"><Link to="/signup">Create an account</Link></Button>
+            </div>
+          ) : busy ? (
             <div className="mt-8 rounded-2xl border p-6">
               <QuickBuildProgressIndicator currentStep={step} />
             </div>
@@ -279,7 +299,7 @@ const Try = () => {
                 <p className="text-sm text-amber-900">{error.message}</p>
                 <div className="mt-3 flex gap-2">
                   <Button size="sm" variant="outline" onClick={reset}>Try again</Button>
-                  {(error.code === "TRIAL_LIMIT" || error.code === "TRIAL_PAUSED") && (
+                  {(error.code === "TRIAL_LIMIT" || error.code === "TRIAL_PAUSED" || error.code === "TRIAL_USED") && (
                     <Button size="sm" asChild><Link to="/signup">Create an account</Link></Button>
                   )}
                 </div>
