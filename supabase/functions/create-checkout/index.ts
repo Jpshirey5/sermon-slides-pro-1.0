@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
 import { getTrustedAppOrigin } from "../_shared/app-url.ts";
+import { UNLIMITED_PRICE_ANNUAL, UNLIMITED_PRICE_MONTHLY } from "../_shared/plans.ts";
 
 
 const logStep = (step: string, details?: any) => {
@@ -14,6 +15,8 @@ const getAllowedPriceIds = () => {
     Deno.env.get("STRIPE_PRICE_CORE_ANNUAL"),
     Deno.env.get("STRIPE_PRICE_TEAM_MONTHLY"),
     Deno.env.get("STRIPE_PRICE_TEAM_ANNUAL"),
+    UNLIMITED_PRICE_MONTHLY,
+    UNLIMITED_PRICE_ANNUAL,
   ].filter((value): value is string => Boolean(value && value.startsWith("price_")));
 
   return Array.from(new Set(configuredPriceIds));
@@ -21,7 +24,7 @@ const getAllowedPriceIds = () => {
 
 // Pro is no longer a paid tier, so the default resumed-checkout price is now
 // the cheapest paid plan (Core) instead of the old Pro price.
-const getDefaultCheckoutPriceId = () => Deno.env.get("STRIPE_PRICE_CORE_MONTHLY") || "";
+const getDefaultCheckoutPriceId = () => UNLIMITED_PRICE_ANNUAL;
 
 serve(async (req) => {
   const origin = req.headers.get("origin") ?? "";

@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
 import { getTrustedAppOrigin } from "../_shared/app-url.ts";
+import { UNLIMITED_PRICE_ANNUAL, UNLIMITED_PRICE_MONTHLY } from "../_shared/plans.ts";
 
 
 const logStep = (step: string, details?: any) => {
@@ -14,6 +15,8 @@ const getAllowedPriceIds = () => {
     Deno.env.get("STRIPE_PRICE_CORE_ANNUAL"),
     Deno.env.get("STRIPE_PRICE_TEAM_MONTHLY"),
     Deno.env.get("STRIPE_PRICE_TEAM_ANNUAL"),
+    UNLIMITED_PRICE_MONTHLY,
+    UNLIMITED_PRICE_ANNUAL,
   ].filter((value): value is string => Boolean(value && value.startsWith("price_")));
 
   return Array.from(new Set(configuredPriceIds));
@@ -25,6 +28,8 @@ const PLAN_BY_PRICE_ID = new Map<string, { planId: string; planTier: string; bil
     [Deno.env.get("STRIPE_PRICE_CORE_ANNUAL"), { planId: "core_annual", planTier: "core", billingInterval: "annual" }],
     [Deno.env.get("STRIPE_PRICE_TEAM_MONTHLY"), { planId: "team_monthly", planTier: "team", billingInterval: "monthly" }],
     [Deno.env.get("STRIPE_PRICE_TEAM_ANNUAL"), { planId: "team_annual", planTier: "team", billingInterval: "annual" }],
+    [UNLIMITED_PRICE_MONTHLY, { planId: "unlimited_monthly", planTier: "team", billingInterval: "monthly" }],
+    [UNLIMITED_PRICE_ANNUAL, { planId: "unlimited_annual", planTier: "team", billingInterval: "annual" }],
   ].filter((entry): entry is [string, { planId: string; planTier: string; billingInterval: "monthly" | "annual" }] => Boolean(entry[0]))
 );
 

@@ -1,6 +1,6 @@
 import { Crown, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { PLAN_FAMILIES, getPlanByPriceId, type SubscriptionPlanId } from "@/lib/subscriptionPlans";
+import { LEGACY_PLAN_FAMILIES, PLAN_FAMILIES, getPlanByPriceId, type SubscriptionPlanId } from "@/lib/subscriptionPlans";
 
 interface SubscriptionManagementPickerProps {
   title: string;
@@ -18,10 +18,12 @@ const SubscriptionManagementPicker = ({
   loadingPlanId = null,
 }: SubscriptionManagementPickerProps) => {
   const currentPlan = getPlanByPriceId(currentPriceId);
-  const featureHighlights: Record<string, string> = {
-    core: "Up to 3 users • 25 shared AI Quick Build generations/month",
-    team: "Up to 10 users • Multi-role teams • 150 shared AI Quick Build generations/month",
-  };
+  // New plan first; an existing Core/Team subscriber also sees their own plan so it stays
+  // visible as "Current". Core and Team are no longer offered to anyone else.
+  const families = [
+    ...PLAN_FAMILIES,
+    ...LEGACY_PLAN_FAMILIES.filter((family) => currentPlan && family.monthly.id.split("_")[0] === currentPlan.id.split("_")[0]),
+  ];
 
   return (
     <div className="space-y-6">
@@ -39,9 +41,9 @@ const SubscriptionManagementPicker = ({
       </div>
 
       <div className="grid gap-4">
-        {PLAN_FAMILIES.map((family, index) => (
+        {families.map((family, index) => (
           <div
-            key={family.tier}
+            key={family.key}
             className={`rounded-2xl border p-6 transition-shadow ${
               index === 0 ? "border-primary/50 bg-white/80 shadow-elevated" : "border-border/70 bg-white/70"
             }`}
@@ -51,7 +53,7 @@ const SubscriptionManagementPicker = ({
                 <h3 className="font-serif text-xl font-semibold text-foreground">{family.planName}</h3>
                 <p className="text-sm text-foreground/80 mt-1">{family.audience}</p>
                 <p className="text-sm text-muted-foreground mt-1">{family.description}</p>
-                <p className="text-xs text-primary mt-2">{featureHighlights[family.tier]}</p>
+                <p className="text-xs text-primary mt-2">{family.highlight}</p>
               </div>
               {family.annual.savingsCopy && (
                 <span className="inline-flex rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
@@ -60,7 +62,7 @@ const SubscriptionManagementPicker = ({
               )}
             </div>
 
-            <div className={`grid gap-3 ${family.tier === "team" ? "md:grid-cols-[minmax(0,1.15fr)_minmax(0,1.15fr)]" : "sm:grid-cols-2"}`}>
+            <div className={`grid gap-3 sm:grid-cols-2`}>
               {[family.monthly, family.annual].map((plan) => {
                 const isLoading = loadingPlanId === plan.id;
                 const isCurrentPlan = currentPlan?.id === plan.id;

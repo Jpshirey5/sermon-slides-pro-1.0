@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
 import { hashToken, generateToken, sendPaidSignupFinishEmail } from "../_shared/paid-signup.ts";
+import { UNLIMITED_PRICE_ANNUAL, UNLIMITED_PRICE_MONTHLY } from "../_shared/plans.ts";
 
 
 const logStep = (step: string, details?: any) => {
@@ -14,6 +15,8 @@ const PLAN_BY_PRICE_ID = new Map<string, { planTier: string; billingInterval: "m
     [Deno.env.get("STRIPE_PRICE_CORE_ANNUAL"), { planTier: "core", billingInterval: "annual", maxAdditionalUsers: 2 }],
     [Deno.env.get("STRIPE_PRICE_TEAM_MONTHLY"), { planTier: "team", billingInterval: "monthly", maxAdditionalUsers: 9 }],
     [Deno.env.get("STRIPE_PRICE_TEAM_ANNUAL"), { planTier: "team", billingInterval: "annual", maxAdditionalUsers: 9 }],
+    [UNLIMITED_PRICE_MONTHLY, { planTier: "team", billingInterval: "monthly", maxAdditionalUsers: null }],
+    [UNLIMITED_PRICE_ANNUAL, { planTier: "team", billingInterval: "annual", maxAdditionalUsers: null }],
   ].filter((entry): entry is [string, { planTier: string; billingInterval: "monthly" | "annual"; maxAdditionalUsers: number | null }] => Boolean(entry[0]))
 );
 

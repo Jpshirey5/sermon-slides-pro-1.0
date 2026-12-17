@@ -480,6 +480,8 @@ const SignUp = () => {
         body: {
           action: "create",
           priceId: plan.priceId,
+          // Lets the server apply the free-trial discount if this visitor qualifies.
+          trial_token: loadTrial()?.token,
           acceptedLegal: true,
           termsVersion: TERMS_VERSION,
           privacyVersion: PRIVACY_VERSION,

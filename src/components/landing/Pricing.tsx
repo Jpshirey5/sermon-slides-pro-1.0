@@ -1,40 +1,20 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Check, ChevronsUp, Crown } from "lucide-react";
+import { Check, Crown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { PLAN_FAMILIES, type BillingInterval } from "@/lib/subscriptionPlans";
 
-type TierFeatures = {
-  inheritsFromLabel?: string;
-  items: readonly string[];
-};
-
-
-const FEATURES_BY_TIER: Record<"core" | "team", TierFeatures> = {
-  core: {
-    items: [
-      "Up to 3 users",
-      "AI Quick Builder — 25 shared generations/month",
-      "Unlimited presentation creation",
-      "Unlimited exports to PowerPoint, PDF and ProPresenter",
-      "Saved presentations and editing history",
-      "Verses pulled from your manuscript, every week",
-      "Best for small church teams",
-    ],
-  },
-  team: {
-    inheritsFromLabel: "Everything in Core, plus:",
-    items: [
-      "Up to 10 users",
-      "AI Quick Builder — 150 shared generations/month",
-      "Built for larger ministries and multi-role teams",
-      "Built to support multi-campus teams",
-      "Best for growing churches and larger teams",
-    ],
-  },
-};
+const FEATURES = [
+  "Unlimited users and campuses",
+  "AI Quick Builder: upload a manuscript, get your deck (fair use, 200 builds/month)",
+  "Unlimited presentation creation",
+  "Unlimited exports to PowerPoint, PDF and ProPresenter",
+  "Saved presentations and editing history",
+  "Verses pulled from your manuscript, every week",
+  "Built for churches of any size, from one pastor to many campuses",
+] as const;
 
 const Pricing = () => {
   const navigate = useNavigate();
@@ -68,7 +48,7 @@ const Pricing = () => {
             Simple, Transparent Pricing
           </h2>
           <p className="text-lg text-muted-foreground">
-            Choose the plan that fits your church. Every plan includes AI Quick Build and PowerPoint, PDF and
+            One simple price for every church, with unlimited users and campuses. Includes AI Quick Build and PowerPoint, PDF and
             ProPresenter export. Want to see it first?{" "}
             <a href="/try" className="underline">Try it free with your own manuscript</a>, no account needed.
           </p>
@@ -129,23 +109,22 @@ const Pricing = () => {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.5 }}
-          className="max-w-4xl mx-auto grid gap-6 md:grid-cols-2"
+          className="max-w-md mx-auto grid gap-6"
         >
           {PLAN_FAMILIES.map((family) => {
             const plan = billingInterval === "monthly" ? family.monthly : family.annual;
-            const isFeatured = family.tier === "team";
-            const features = FEATURES_BY_TIER[family.tier];
+            const isFeatured = true;
 
             return (
               <div
-                key={family.tier}
+                key={family.key}
                 className={`relative rounded-3xl glass-panel overflow-hidden ${
                   isFeatured ? "border-2 border-primary/70 shadow-elevated" : "border border-border/60"
                 }`}
               >
                 {isFeatured && (
                   <div className="absolute top-0 right-0 bg-primary text-primary-foreground text-xs font-semibold px-4 py-1 rounded-bl-xl">
-                    Most Popular
+                    One simple price
                   </div>
                 )}
 
@@ -164,17 +143,8 @@ const Pricing = () => {
                     {plan.interval === "annual" ? "Billed annually" : "Billed monthly"}
                   </p>
 
-                  {features.inheritsFromLabel && (
-                    <div className="mb-5 flex items-center gap-2 rounded-2xl bg-primary/10 px-4 py-3">
-                      <ChevronsUp className="h-4 w-4 text-primary" />
-                      <span className="text-sm font-semibold text-primary">
-                        {features.inheritsFromLabel}
-                      </span>
-                    </div>
-                  )}
-
                   <ul className="space-y-4 mb-8">
-                    {features.items.map((feature, featureIndex) => (
+                    {FEATURES.map((feature, featureIndex) => (
                       <li key={featureIndex} className="flex items-start gap-3">
                         <div className="w-5 h-5 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 mt-0.5">
                           <Check className="w-3 h-3 text-primary" />

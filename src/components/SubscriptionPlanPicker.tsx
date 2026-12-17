@@ -22,11 +22,6 @@ const SubscriptionPlanPicker = ({
 }: SubscriptionPlanPickerProps) => {
   const [billingInterval, setBillingInterval] = useState<BillingInterval>(selectedPlanId?.endsWith("_monthly") ? "monthly" : "annual");
 
-  const featureHighlights: Record<string, string> = {
-    core: "Up to 3 users • 25 shared AI Quick Build generations/month",
-    team: "Up to 10 users • Multi-role teams • 150 shared AI Quick Build generations/month",
-  };
-
   return (
     <div className="space-y-6">
       <div className="text-center">
@@ -69,20 +64,20 @@ const SubscriptionPlanPicker = ({
 
       {billingInterval === "annual" && (
         <div className="mx-auto max-w-md rounded-full border border-primary/20 bg-white px-6 py-3 text-center shadow-soft">
-          <p className="text-sm font-medium text-primary">Save 2 months with Annual Billing</p>
+          <p className="text-sm font-medium text-primary">Annual billing: get 2 months free</p>
         </div>
       )}
 
-      <div className="mx-auto grid max-w-2xl items-stretch gap-4 sm:grid-cols-2">
+      <div className="mx-auto grid max-w-md items-stretch gap-4">
         {PLAN_FAMILIES.map((family) => {
           const plan = billingInterval === "monthly" ? family.monthly : family.annual;
-          const isFeatured = family.tier === "team";
+          const isFeatured = false;
           const isLoading = loadingPlanId === plan.id;
           const isSelected = selectedPlanId === plan.id;
 
           return (
             <div
-              key={family.tier}
+              key={family.key}
               className={`relative flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border p-5 transition-shadow ${
                 isSelected
                   ? "border-2 border-primary bg-white shadow-elevated ring-2 ring-primary/15"
@@ -101,7 +96,7 @@ const SubscriptionPlanPicker = ({
                   <h3 className="font-serif text-xl font-semibold text-foreground">{family.planName}</h3>
                   <p className="text-sm text-foreground/80 mt-1">{family.audience}</p>
                   <p className="text-sm text-muted-foreground mt-1">{family.description}</p>
-                  <p className="text-xs text-primary mt-2">{featureHighlights[family.tier]}</p>
+                  <p className="text-xs text-primary mt-2">{family.highlight}</p>
                 </div>
                 {billingInterval === "annual" && family.annual.savingsCopy && (
                   <span className="inline-flex w-fit rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
