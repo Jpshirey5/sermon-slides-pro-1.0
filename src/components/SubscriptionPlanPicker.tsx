@@ -10,6 +10,8 @@ interface SubscriptionPlanPickerProps {
   loadingPlanId?: SubscriptionPlanId | null;
   selectedPlanId?: SubscriptionPlanId | null;
   selectionMode?: "submit" | "pick";
+  /** Free-trial offer: shown on the annual card; the server applies the actual coupon. */
+  annualOffer?: { firstYearPrice: string; percent: number } | null;
 }
 
 const SubscriptionPlanPicker = ({
@@ -19,6 +21,7 @@ const SubscriptionPlanPicker = ({
   loadingPlanId = null,
   selectedPlanId = null,
   selectionMode = "submit",
+  annualOffer = null,
 }: SubscriptionPlanPickerProps) => {
   const [billingInterval, setBillingInterval] = useState<BillingInterval>(selectedPlanId?.endsWith("_monthly") ? "monthly" : "annual");
 
@@ -107,13 +110,28 @@ const SubscriptionPlanPicker = ({
 
               <div className="mt-auto flex min-h-[154px] flex-col rounded-xl border border-border/70 bg-background/70 p-4">
                 <p className="text-sm font-medium text-foreground mb-2">{billingInterval === "monthly" ? "Monthly" : "Annual"}</p>
-                <div className="mb-2 flex flex-wrap items-baseline gap-x-1 gap-y-0.5">
-                  <span className="text-4xl font-bold leading-none text-foreground">{plan.displayPrice}</span>
-                  <span className="text-muted-foreground">{plan.intervalLabel}</span>
-                </div>
-                <p className="mb-4 text-sm text-muted-foreground">
-                  {billingInterval === "annual" ? "Billed annually" : "Billed monthly"}
-                </p>
+                {billingInterval === "annual" && annualOffer ? (
+                  <>
+                    <div className="mb-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                      <span className="text-lg text-muted-foreground line-through">{plan.displayPrice}</span>
+                      <span className="text-4xl font-bold leading-none text-foreground">{annualOffer.firstYearPrice}</span>
+                      <span className="text-muted-foreground">first year</span>
+                    </div>
+                    <p className="mb-4 text-sm text-muted-foreground">
+                      {annualOffer.percent}% off applied at checkout, then {plan.displayPrice}/year
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <div className="mb-2 flex flex-wrap items-baseline gap-x-1 gap-y-0.5">
+                      <span className="text-4xl font-bold leading-none text-foreground">{plan.displayPrice}</span>
+                      <span className="text-muted-foreground">{plan.intervalLabel}</span>
+                    </div>
+                    <p className="mb-4 text-sm text-muted-foreground">
+                      {billingInterval === "annual" ? "Billed annually" : "Billed monthly"}
+                    </p>
+                  </>
+                )}
                 <Button
                   variant={selectionMode === "pick" && isSelected ? "outline" : "hero"}
                   className="w-full mt-auto"
