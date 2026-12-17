@@ -38,6 +38,8 @@ const sections = [
       "Certain features require a paid subscription or one-time payment. Payment processing is handled through Stripe.",
       "Subscriptions may renew automatically unless canceled in accordance with the product’s cancellation flow. If a subscription is canceled, access may continue through the end of the current paid term where applicable.",
       "One-time export purchases and subscriptions are subject to the pricing, billing interval, and checkout terms shown at the time of purchase.",
+      "A subscription covers one church or ministry organization, including all of its users and campuses. Use of AI-assisted features is subject to fair use, currently up to 200 Quick Builds per month per account, and we may contact you or adjust access if usage is far outside normal ministry use. A subscription may not be shared across or resold to separate organizations.",
+      "We may offer a free trial that lets you upload a manuscript, review your slides, and download them once without an account after confirming an email address. The free trial is limited to one free download per person, is subject to daily usage limits, and is for evaluating the service. We may limit, pause, or end the free trial at any time, and trial content is deleted after a short period if you do not create an account. You may not use multiple email addresses, devices, or other means to get around these limits.",
     ],
   },
   {

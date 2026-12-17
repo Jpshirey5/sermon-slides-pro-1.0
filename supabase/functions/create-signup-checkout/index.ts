@@ -2,6 +2,8 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
 import { getTrustedAppOrigin } from "../_shared/app-url.ts";
+import { TRIAL_COUPON_ID, TRIAL_OFFER_HOURS, UNLIMITED_PRICE_ANNUAL, UNLIMITED_PRICE_MONTHLY } from "../_shared/plans.ts";
+import { sha256Hex } from "../trial-parse/helpers.ts";
 
 
 
@@ -20,6 +22,8 @@ const PLAN_BY_PRICE_ID = new Map<string, { planTier: string; billingInterval: "m
     [Deno.env.get("STRIPE_PRICE_CORE_ANNUAL"), { planTier: "core", billingInterval: "annual", maxAdditionalUsers: 2 }],
     [Deno.env.get("STRIPE_PRICE_TEAM_MONTHLY"), { planTier: "team", billingInterval: "monthly", maxAdditionalUsers: 9 }],
     [Deno.env.get("STRIPE_PRICE_TEAM_ANNUAL"), { planTier: "team", billingInterval: "annual", maxAdditionalUsers: 9 }],
+    [UNLIMITED_PRICE_MONTHLY, { planTier: "team", billingInterval: "monthly", maxAdditionalUsers: null }],
+    [UNLIMITED_PRICE_ANNUAL, { planTier: "team", billingInterval: "annual", maxAdditionalUsers: null }],
   ].filter((entry): entry is [string, { planTier: string; billingInterval: "monthly" | "annual"; maxAdditionalUsers: number | null }] => Boolean(entry[0]))
 );
 
@@ -29,6 +33,8 @@ const getAllowedPriceIds = () => {
     Deno.env.get("STRIPE_PRICE_CORE_ANNUAL"),
     Deno.env.get("STRIPE_PRICE_TEAM_MONTHLY"),
     Deno.env.get("STRIPE_PRICE_TEAM_ANNUAL"),
+    UNLIMITED_PRICE_MONTHLY,
+    UNLIMITED_PRICE_ANNUAL,
   ].filter((value): value is string => Boolean(value && value.startsWith("price_")));
 
   return Array.from(new Set(configuredPriceIds));
@@ -189,6 +195,30 @@ serve(async (req) => {
     if (!getAllowedPriceIds().includes(priceId)) throw new Error("Unsupported subscription price selected");
 
     const planMeta = resolvePlanMetadata(priceId);
+
+    // Free-trial offer: 25% off the first year of the annual plan, only for a visitor who
+    // downloaded a free deck in the last TRIAL_OFFER_HOURS. Checked here on the server.
+    let trialDiscount = false;
+    const trialToken = clean(body?.trial_token);
+    if (trialToken && priceId === UNLIMITED_PRICE_ANNUAL) {
+      const { data: trialSession } = await supabaseAdmin
+        .from("trial_sessions" as any)
+        .select("id")
+        .eq("token_hash", await sha256Hex(trialToken))
+        .maybeSingle();
+      if (trialSession) {
+        const since = new Date(Date.now() - TRIAL_OFFER_HOURS * 60 * 60 * 1000).toISOString();
+        const { data: grants } = await supabaseAdmin
+          .from("trial_emails" as any)
+          .select("id")
+          .eq("session_id", (trialSession as any).id)
+          .gte("export_granted_at", since)
+          .limit(1);
+        trialDiscount = (grants ?? []).length > 0;
+      }
+      logStep("Trial offer check", { eligible: trialDiscount });
+    }
+
     const token = generateToken();
     const tokenHash = await hashToken(token);
     const origin = getTrustedAppOrigin(req);
@@ -216,8 +246,8 @@ serve(async (req) => {
     if (insertError) throw new Error(insertError.message);
 
     const session = await stripe.checkout.sessions.create({
-      // Enables promo code input field on Stripe Checkout
-      allow_promotion_codes: true,
+      // Promo code entry is off when the trial discount is applied (Stripe allows only one).
+      ...(trialDiscount ? { discounts: [{ coupon: TRIAL_COUPON_ID }] } : { allow_promotion_codes: true }),
       mode: "subscription",
       line_items: [{ price: priceId, quantity: 1 }],
       success_url: `${origin}/signup/complete?token=${encodeURIComponent(token)}&session_id={CHECKOUT_SESSION_ID}`,

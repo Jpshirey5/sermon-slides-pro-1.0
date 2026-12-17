@@ -643,7 +643,7 @@ const Account = () => {
   // these must check "team"/"core" to keep gating campus & multi-role features.
   const isEnterprisePlan = activePlanTier === "team";
   const isTeamOrEnterprisePlan = activePlanTier === "core" || isEnterprisePlan;
-  const canCreateMoreCampuses = campuses.length < 5;
+  const canCreateMoreCampuses = campuses.length < 100;
   const primaryCampus = campuses.find((campus) => campus.isPrimary) || null;
   const deletionCancelable = isDeletionCancelable(activeDeletionRequest);
   const ownerTeamMember = teamMembers.find((member) => member.role === "owner") || null;
@@ -723,7 +723,7 @@ const Account = () => {
       steps.push({
         targetId: "account-campuses-management",
         title: "Manage campuses",
-        description: "Team plan owners can add, rename, set primary, and remove campuses, up to 5 total.",
+        description: "Plan owners can add, rename, set primary, and remove as many campuses as they need.",
       });
     }
 
@@ -1269,7 +1269,7 @@ const Account = () => {
                     <div>
                       <h2 className="font-serif text-2xl font-semibold text-foreground">Campuses</h2>
                       <p className="text-sm text-muted-foreground">
-                        Team plan accounts can organize presentations across up to 5 campuses.
+                        Organize presentations across as many campuses as you need.
                       </p>
                     </div>
                   </div>
@@ -1397,8 +1397,8 @@ const Account = () => {
                       </div>
                       <p className="mt-2 text-xs text-muted-foreground">
                         {canCreateMoreCampuses
-                          ? `${campuses.length} of 5 campuses used.`
-                          : "You have reached the 5-campus limit for the Team plan."}
+                          ? `${campuses.length} campus${campuses.length === 1 ? "" : "es"}.`
+                          : "You have reached the campus limit for this account. Contact support to raise it."}
                       </p>
                     </div>
                   )}

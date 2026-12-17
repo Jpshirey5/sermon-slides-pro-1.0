@@ -57,7 +57,7 @@ const Hero = () => {
             className="text-lg sm:text-xl text-muted-foreground max-w-3xl mx-auto mb-10"
           >
             Create the deck in minutes, then export it into your existing
-            PowerPoint or ProPresenter workflow.
+            PowerPoint, PDF or ProPresenter workflow.
           </motion.p>
 
           <motion.div
@@ -70,6 +70,11 @@ const Hero = () => {
               <Button variant="hero" size="xl">
                 Get Started
                 <ArrowRight className="w-5 h-5" />
+              </Button>
+            </Link>
+            <Link to="/try">
+              <Button variant="outline" size="xl">
+                Try it free, no signup
               </Button>
             </Link>
           </motion.div>

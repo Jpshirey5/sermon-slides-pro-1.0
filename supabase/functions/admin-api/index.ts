@@ -5,6 +5,7 @@ import { computeRevenueMetrics } from "../_shared/revenue.ts";
 import { computeSignupChurnMetrics, computeUsageMetrics, getInternalAccountIds } from "../_shared/reporting.ts";
 import { cancelAndDeleteStripeCustomer } from "../_shared/stripe-account-cleanup.ts";
 import { hashToken, generateToken, sendPaidSignupFinishEmail } from "../_shared/paid-signup.ts";
+import { UNLIMITED_PRICE_ANNUAL, UNLIMITED_PRICE_MONTHLY } from "../_shared/plans.ts";
 
 
 
@@ -304,6 +305,8 @@ const ADMIN_PLAN_BY_PRICE_ID = new Map<string, { planTier: string; planLabel: st
     [Deno.env.get("STRIPE_PRICE_CORE_ANNUAL"), { planTier: "core", planLabel: "Core", billingInterval: "annual" }],
     [Deno.env.get("STRIPE_PRICE_TEAM_MONTHLY"), { planTier: "team", planLabel: "Team", billingInterval: "monthly" }],
     [Deno.env.get("STRIPE_PRICE_TEAM_ANNUAL"), { planTier: "team", planLabel: "Team", billingInterval: "annual" }],
+    [UNLIMITED_PRICE_MONTHLY, { planTier: "team", planLabel: "Sermon Slide Pro", billingInterval: "monthly" }],
+    [UNLIMITED_PRICE_ANNUAL, { planTier: "team", planLabel: "Sermon Slide Pro", billingInterval: "annual" }],
   ].filter((entry): entry is [string, { planTier: string; planLabel: string; billingInterval: "monthly" | "annual" }] => Boolean(entry[0]))
 );
 

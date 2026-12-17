@@ -81,6 +81,8 @@ export interface ClaudeParseResult {
 export interface ParseOptions {
   /** Per-user format hints from quick_build_user_profiles (Phase 2 learning loop). */
   userFormatHints?: string;
+  /** Overrides the default model for this call (the free trial pins its own model). */
+  modelId?: string;
 }
 
 // ── Prompt ─────────────────────────────────────────────────────────────────────
@@ -444,8 +446,9 @@ export async function parseManuscriptWithClaude(
   input: ParserInput,
   options: ParseOptions = {},
 ): Promise<ClaudeParseResult> {
+  const modelId = options.modelId ?? BEDROCK_MODEL_ID;
   const { input: toolInput, tokens_used } = await invokeBedrockForcedTool({
-    modelId: BEDROCK_MODEL_ID,
+    modelId,
     maxTokens: MAX_TOKENS,
     tools: [SERMON_TOOL],
     toolName: "save_sermon_structure",
@@ -466,6 +469,6 @@ export async function parseManuscriptWithClaude(
     analysis,
     warnings,
     prompt_version: PROMPT_VERSION,
-    model_id: BEDROCK_MODEL_ID,
+    model_id: modelId,
   };
 }

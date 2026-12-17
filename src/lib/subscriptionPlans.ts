@@ -5,12 +5,14 @@ export type SubscriptionPlanId =
   | "core_monthly"
   | "core_annual"
   | "team_monthly"
-  | "team_annual";
+  | "team_annual"
+  | "unlimited_monthly"
+  | "unlimited_annual";
 
 export interface SubscriptionPlanConfig {
   id: SubscriptionPlanId;
   tier: PaidPlanTier;
-  planName: "Core" | "Team";
+  planName: "Core" | "Team" | "Sermon Slide Pro";
   interval: BillingInterval;
   label: string;
   badgeLabel: string;
@@ -25,8 +27,12 @@ export interface SubscriptionPlanConfig {
 }
 
 export interface PlanFamilyConfig {
+  /** Unique key for React lists (the single plan and legacy Team share the "team" tier). */
+  key: string;
   tier: PaidPlanTier;
-  planName: "Core" | "Team";
+  planName: "Core" | "Team" | "Sermon Slide Pro";
+  /** One line of what the plan includes, for the plan pickers. */
+  highlight: string;
   audience: string;
   description: string;
   inviteCapacityLabel: string;
@@ -39,7 +45,7 @@ const getPublicPriceId = (envKey: keyof ImportMetaEnv, fallback = "") =>
 
 const PLAN_CAPACITY: Record<PaidPlanTier, number | null> = {
   core: 2, // matches old "team" tier's capacity (3 total users)
-  team: 9, // matches old "enterprise" tier's capacity (10 total users)
+  team: null, // single plan: unlimited users (the database never capped team)
 };
 
 const PLAN_DETAILS: Record<PaidPlanTier, { planName: "Core" | "Team"; audience: string; description: string }> = {
@@ -51,7 +57,7 @@ const PLAN_DETAILS: Record<PaidPlanTier, { planName: "Core" | "Team"; audience: 
   team: {
     planName: "Team",
     audience: "For Growing Churches and Larger Teams",
-    description: "Built for up to 10 total users",
+    description: "Built for larger teams",
   },
 };
 
@@ -84,7 +90,41 @@ const createPlan = (
   };
 };
 
+// The single plan sold to new customers: unlimited users and campuses. It uses the "team" tier
+// in the database (no user cap, multi-campus on). Core and Team below are kept for existing
+// subscribers only.
+const createUnlimitedPlan = (
+  interval: BillingInterval,
+  displayPrice: string,
+  priceId: string
+): SubscriptionPlanConfig => ({
+  id: `unlimited_${interval}` as SubscriptionPlanId,
+  tier: "team",
+  planName: "Sermon Slide Pro",
+  interval,
+  label: `Sermon Slide Pro ${interval === "monthly" ? "Monthly" : "Annual"}`,
+  badgeLabel: `Sermon Slide Pro ${interval === "monthly" ? "Monthly" : "Annual"}`,
+  priceId,
+  displayPrice,
+  intervalLabel: interval === "monthly" ? "/month" : "/year",
+  audience: "For churches of any size",
+  description: "Unlimited users and campuses",
+  savingsCopy: interval === "annual" ? "Get 2 months free with annual billing" : undefined,
+  maxAdditionalUsers: null,
+  enforceInviteCapacity: false,
+});
+
 export const SUBSCRIPTION_PLANS: Record<SubscriptionPlanId, SubscriptionPlanConfig> = {
+  unlimited_monthly: createUnlimitedPlan(
+    "monthly",
+    "$39",
+    getPublicPriceId("VITE_STRIPE_PRICE_UNLIMITED_MONTHLY", "price_1UnTA1P2Yr0z0IcsHwOOOepE")
+  ),
+  unlimited_annual: createUnlimitedPlan(
+    "annual",
+    "$390",
+    getPublicPriceId("VITE_STRIPE_PRICE_UNLIMITED_ANNUAL", "price_1UnTA2P2Yr0z0Icsu5AUmmAu")
+  ),
   core_monthly: createPlan(
     "core",
     "monthly",
@@ -121,10 +161,28 @@ for (const plan of SUBSCRIPTION_PLAN_LIST) {
   }
 }
 
+/** Plans offered to new customers: one plan, monthly or annual. */
 export const PLAN_FAMILIES: PlanFamilyConfig[] = [
   {
+    key: "unlimited",
+    tier: "team",
+    planName: "Sermon Slide Pro",
+    highlight: "Unlimited users and campuses • AI Quick Build (fair use, 200/month) • PowerPoint, PDF and ProPresenter export",
+    audience: "For churches of any size",
+    description: "Everything included, one simple price",
+    inviteCapacityLabel: "Unlimited users and campuses",
+    monthly: SUBSCRIPTION_PLANS.unlimited_monthly,
+    annual: SUBSCRIPTION_PLANS.unlimited_annual,
+  },
+];
+
+/** Core and Team are no longer sold; shown only to existing subscribers on those plans. */
+export const LEGACY_PLAN_FAMILIES: PlanFamilyConfig[] = [
+  {
+    key: "core",
     tier: "core",
     planName: "Core",
+    highlight: "Up to 3 users • 25 shared AI Quick Build generations/month",
     audience: PLAN_DETAILS.core.audience,
     description: PLAN_DETAILS.core.description,
     inviteCapacityLabel: PLAN_DETAILS.core.description,
@@ -132,8 +190,10 @@ export const PLAN_FAMILIES: PlanFamilyConfig[] = [
     annual: SUBSCRIPTION_PLANS.core_annual,
   },
   {
+    key: "team",
     tier: "team",
     planName: "Team",
+    highlight: "Unlimited users • Multi-role teams • 200 shared AI Quick Build generations/month",
     audience: PLAN_DETAILS.team.audience,
     description: PLAN_DETAILS.team.description,
     inviteCapacityLabel: PLAN_DETAILS.team.description,
@@ -158,7 +218,7 @@ export const getPlanByTierAndInterval = (
 ): SubscriptionPlanConfig => SUBSCRIPTION_PLANS[`${tier}_${interval}` as SubscriptionPlanId];
 
 export const getPlanFamily = (tier: PaidPlanTier) =>
-  PLAN_FAMILIES.find((family) => family.tier === tier) || null;
+  [...PLAN_FAMILIES, ...LEGACY_PLAN_FAMILIES].find((family) => family.tier === tier) || null;
 
 export const getPlanCapacityByTier = (tier?: string | null) => {
   if (!tier || !(tier in PLAN_CAPACITY)) {

@@ -8,6 +8,8 @@ interface ImportMetaEnv {
   readonly VITE_STRIPE_PRICE_CORE_ANNUAL?: string;
   readonly VITE_STRIPE_PRICE_TEAM_MONTHLY?: string;
   readonly VITE_STRIPE_PRICE_TEAM_ANNUAL?: string;
+  readonly VITE_STRIPE_PRICE_UNLIMITED_MONTHLY?: string;
+  readonly VITE_STRIPE_PRICE_UNLIMITED_ANNUAL?: string;
 }
 
 interface ImportMeta {
