@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { Link } from "react-router-dom";
 import {
   Wand2,
   FileDown,
@@ -7,6 +8,7 @@ import {
   Share2,
   Type,
   Zap,
+  Sparkles,
 } from "lucide-react";
 
 const features = [
@@ -108,6 +110,45 @@ const Features = () => {
             </motion.div>
           ))}
         </div>
+
+        {/* Coming soon: automatic translation lookup */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.5 }}
+          className="max-w-6xl mx-auto mt-6 p-6 sm:p-8 rounded-2xl glass-panel border border-dashed border-primary/40"
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center gap-5">
+            <div className="w-12 h-12 shrink-0 rounded-xl gradient-hero flex items-center justify-center">
+              <Sparkles className="w-6 h-6 text-primary-foreground" />
+            </div>
+            <div className="flex-1">
+              <div className="flex flex-wrap items-center gap-3 mb-2">
+                <h3 className="font-serif text-xl font-semibold text-foreground">
+                  Automatic Verse Lookup
+                </h3>
+                <span className="inline-flex items-center rounded-full bg-primary/15 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-accent-foreground">
+                  Coming soon
+                </span>
+              </div>
+              <p className="text-muted-foreground text-sm leading-relaxed">
+                Just type the reference, like John 3:16, and pick your
+                translation. We'll pull the full verse text into your slides, so
+                you never have to paste it in. We're working with Bible
+                publishers to bring more translations to Sermon Slide Pro.{" "}
+                Represent a Bible publisher?{" "}
+                <Link
+                  to="/contact"
+                  className="font-medium text-foreground underline underline-offset-4 hover:text-accent"
+                >
+                  Get in touch
+                </Link>
+                .
+              </p>
+            </div>
+          </div>
+        </motion.div>
       </div>
     </section>
   );
