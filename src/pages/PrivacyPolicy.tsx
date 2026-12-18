@@ -136,7 +136,7 @@ export default function PrivacyPolicy() {
               <p className="mt-4 text-base text-muted-foreground sm:text-lg">
                 This Privacy Policy explains how Boosted Technology Co., LLC, a Florida limited liability
                 company (“Boosted Technology Co., LLC,” “we,” “us,” or “our”), collects, uses, stores, and
-                shares information when you use Sermon Slide Pro — our website, applications, exports,
+                shares information when you use Sermon Slide Pro, including our website, applications, exports,
                 subscriptions, support flows, and related services. Sermon Slide Pro is a product of
                 Boosted Technology Co., LLC.
               </p>

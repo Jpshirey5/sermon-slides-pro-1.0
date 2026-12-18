@@ -196,7 +196,7 @@ const AdminReports = () => {
               <div className="rounded-2xl glass-panel p-5">
                 <h3 className="font-medium mb-1">Quick Build accuracy by prompt version</h3>
                 <p className="text-xs text-muted-foreground mb-3">
-                  Avg corrections are per finalized parse — points the user added/removed and verses they moved in Sermon Review. Lower is better.
+                  Avg corrections are per finalized parse: points the user added/removed and verses they moved in Sermon Review. Lower is better.
                 </p>
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">

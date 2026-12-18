@@ -44,8 +44,8 @@ const Testimonials = () => {
             Loved by Ministry Leaders
           </h2>
           <p className="text-lg text-muted-foreground">
-            Join thousands of pastors and church teams who have simplified their
-            sermon preparation.
+            See how pastors and church media teams are simplifying weekly sermon
+            prep.
           </p>
         </motion.div>
 

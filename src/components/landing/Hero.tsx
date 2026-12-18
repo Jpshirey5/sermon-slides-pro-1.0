@@ -35,7 +35,7 @@ const Hero = () => {
           >
             <Sparkles className="w-4 h-4 text-primary" />
             <span className="text-sm font-medium text-accent-foreground">
-              Trusted by 1,000+ ministry leaders
+              Built for pastors & church media teams
             </span>
           </motion.div>
 
@@ -104,7 +104,7 @@ const Hero = () => {
             {isPlaying ? (
               <iframe
                 src={`https://www.youtube-nocookie.com/embed/${DEMO_VIDEO_ID}?autoplay=1&rel=0`}
-                title="Sermon Slides Pro demo"
+                title="Sermon Slide Pro demo"
                 allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
                 allowFullScreen
                 className="w-full aspect-video"

@@ -207,7 +207,7 @@ const QuickBuildUploadCard = ({ mode, children }: QuickBuildUploadCardProps) => 
             <DialogDescription className="pt-2 text-left">
               {state.phase === "error"
                 ? "Review the issue below and try again."
-                : "Hang tight — this usually takes a few seconds."}
+                : "Hang tight. This usually takes a few seconds."}
             </DialogDescription>
           </DialogHeader>
 
