@@ -66,15 +66,10 @@ const Hero = () => {
             transition={{ duration: 0.5, delay: 0.3 }}
             className="flex flex-col sm:flex-row items-center justify-center gap-4"
           >
-            <Link to="/signup">
-              <Button variant="hero" size="xl">
-                Get Started
-                <ArrowRight className="w-5 h-5" />
-              </Button>
-            </Link>
             <Link to="/try">
-              <Button variant="outline" size="xl">
+              <Button variant="hero" size="xl">
                 Try it free, no signup
+                <ArrowRight className="w-5 h-5" />
               </Button>
             </Link>
           </motion.div>
