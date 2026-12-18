@@ -601,7 +601,7 @@ const CreateSermon = () => {
     {
       targetId: "create-sermon-title",
       title: "Sermon title",
-      description: "Give this sermon a clear, recognizable title — it appears on the first slide and on your dashboard.",
+      description: "Give this sermon a clear, recognizable title. It appears on the first slide and on your dashboard.",
     },
     {
       targetId: "create-sermon-series",
@@ -611,7 +611,7 @@ const CreateSermon = () => {
     {
       targetId: "create-sermon-date",
       title: "Presentation date",
-      description: "This is the date the sermon will actually be preached — used to sort upcoming sermons on your dashboard.",
+      description: "This is the date the sermon will actually be preached. It's used to sort upcoming sermons on your dashboard.",
     },
     ...(isEnterpriseAccount
       ? [{

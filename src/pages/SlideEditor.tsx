@@ -674,7 +674,7 @@ const SlideEditor = () => {
     {
       targetId: "editor-print-pdf-button",
       title: "Print to PDF",
-      description: "Export a printable PDF — one slide per page — for handouts or speaker notes outside of ProPresenter or PowerPoint.",
+      description: "Export a printable PDF with one slide per page, for handouts or speaker notes outside of ProPresenter or PowerPoint.",
     },
     {
       targetId: "editor-export-button",

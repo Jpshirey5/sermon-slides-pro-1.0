@@ -93,7 +93,7 @@ const WorkflowComparison = () => {
           className="mx-auto max-w-3xl text-center"
         >
           <span className="text-accent font-medium text-sm uppercase tracking-wider">
-            Two ways to build — both included in every plan
+            Two ways to build, both included in every plan
           </span>
           <h2 className="font-serif text-3xl sm:text-4xl md:text-5xl font-bold text-foreground mt-3 mb-4">
             Build your sermon your way, in a fraction of the time.
@@ -153,7 +153,7 @@ const WorkflowComparison = () => {
               The Sermon Slide Pro Workflow
             </h3>
             <p className="mt-2 text-sm text-muted-foreground">
-              Pick the flow that fits how you write — both are included in every paid plan.
+              Pick the flow that fits how you write. Both are included in every paid plan.
             </p>
 
             <div className="mt-6 grid gap-4 md:grid-cols-2">
@@ -196,7 +196,7 @@ const WorkflowComparison = () => {
 
             <div className="mt-7 rounded-2xl bg-gradient-to-r from-primary/10 to-accent/10 p-4">
               <p className="font-serif text-xl font-semibold text-foreground">
-                One platform, two workflows — both in every pricing tier.
+                One platform, two workflows, both in every pricing tier.
               </p>
               <p className="mt-1 text-sm text-muted-foreground">
                 PowerPoint and ProPresenter are powerful tools. Sermon Slide Pro gets your slides ready for them in minutes, not hours.

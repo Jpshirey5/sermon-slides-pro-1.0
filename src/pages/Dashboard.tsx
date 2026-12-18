@@ -839,7 +839,7 @@ const Dashboard = () => {
     {
       targetId: "dashboard-contact-support",
       title: "Need help? Contact support",
-      description: "Reach our team any time with questions, feature requests, or issues — we're here to help.",
+      description: "Reach our team any time with questions, feature requests, or issues. We're here to help.",
     },
     {
       targetId: "dashboard-account-button",

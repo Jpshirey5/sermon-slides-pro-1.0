@@ -34,11 +34,11 @@ const QuickBuildSettingsCard = () => {
         </div>
         <div className="rounded-xl border border-dashed border-border/70 p-4 text-xs text-muted-foreground space-y-1">
           <p>
-            <span className="font-medium text-foreground">Structured Builder</span> — fill in each
+            <span className="font-medium text-foreground">Structured Builder</span>: fill in each
             section by hand.
           </p>
           <p>
-            <span className="font-medium text-foreground">Quick Build</span> — upload an outline
+            <span className="font-medium text-foreground">Quick Build</span>: upload an outline
             and let us extract the structure.
           </p>
         </div>
