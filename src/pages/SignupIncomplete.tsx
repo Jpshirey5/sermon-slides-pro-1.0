@@ -123,6 +123,9 @@ const SignupIncomplete = () => {
             Exit signup
           </Button>
         </div>
+        <p className="mt-4 text-xs leading-5 text-muted-foreground">
+          A product of Boosted Technology Co. LLC. Payments are processed securely via Stripe by Boosted Technology Co. LLC.
+        </p>
       </div>
     </div>
   );

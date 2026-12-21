@@ -26,9 +26,10 @@ const Footer = () => {
             </div>
           </div>
 
-          <p className="text-muted-foreground text-sm">
-            © 2026 Sermon Slide Pro. All rights reserved.
-          </p>
+          <div className="space-y-1 text-muted-foreground text-sm">
+            <p>Sermon Slide Pro is a product of Boosted Technology Co. LLC</p>
+            <p>© 2026 Boosted Technology Co. LLC. All rights reserved.</p>
+          </div>
         </div>
       </div>
     </footer>

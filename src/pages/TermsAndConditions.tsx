@@ -6,7 +6,8 @@ const sections = [
   {
     title: "Acceptance of Terms",
     body: [
-      "By accessing or using Sermon Slide Pro, a product of Boosted Technology Co., LLC (\"we,\" \"us,\" or \"our\"), you agree to be bound by these Terms and Conditions and any policies referenced in them. If you do not agree, do not use the service.",
+      "By accessing or using Sermon Slide Pro, you agree to be bound by these Terms and Conditions and any policies referenced in them. If you do not agree, do not use the service.",
+      "Sermon Slide Pro is operated by Boosted Technology Co. LLC (d/b/a Sermon Slide Pro). Boosted Technology Co. LLC, a Florida limited liability company, is the operator, contracting party, and billing entity for the service.",
     ],
   },
   {
@@ -35,7 +36,7 @@ const sections = [
   {
     title: "Subscriptions, Payments, and Exports",
     body: [
-      "Certain features require a paid subscription or one-time payment. Payment processing is handled through Stripe.",
+      "Certain features require a paid subscription or one-time payment. Boosted Technology Co. LLC is the billing entity. Payment processing is handled through Stripe by Boosted Technology Co. LLC.",
       "Subscriptions may renew automatically unless canceled in accordance with the product’s cancellation flow. If a subscription is canceled, access may continue through the end of the current paid term where applicable.",
       "One-time export purchases and subscriptions are subject to the pricing, billing interval, and checkout terms shown at the time of purchase.",
       "A subscription covers one church or ministry organization, including all of its users and campuses. Use of AI-assisted features is subject to fair use, currently up to 200 Quick Builds per month per account, and we may contact you or adjust access if usage is far outside normal ministry use. A subscription may not be shared across or resold to separate organizations.",
@@ -59,7 +60,7 @@ const sections = [
   {
     title: "Intellectual Property",
     body: [
-      "Sermon Slide Pro, including the service design, software, branding, and related materials, is owned by Boosted Technology Co., LLC or its licensors and is protected by applicable intellectual property laws.",
+      "Sermon Slide Pro, including the service design, software, branding, and related materials, is owned by Boosted Technology Co. LLC or its licensors and is protected by applicable intellectual property laws.",
       "These Terms do not grant you ownership of the service itself, only the limited right to use it according to these Terms.",
     ],
   },
@@ -67,7 +68,7 @@ const sections = [
     title: "Disclaimers and Limitation of Liability",
     body: [
       "The service is provided on an “as is” and “as available” basis to the fullest extent permitted by law.",
-      "To the fullest extent permitted by law, Boosted Technology Co., LLC will not be liable for indirect, incidental, special, consequential, or punitive damages, or for lost profits, revenues, goodwill, data, or business interruption arising from or related to the use of the service.",
+      "To the fullest extent permitted by law, Boosted Technology Co. LLC will not be liable for indirect, incidental, special, consequential, or punitive damages, or for lost profits, revenues, goodwill, data, or business interruption arising from or related to the use of the service.",
       "Nothing in these Terms limits liability where such limitation is not permitted by applicable law.",
     ],
   },
@@ -75,6 +76,18 @@ const sections = [
     title: "Changes to These Terms",
     body: [
       "We may update these Terms and Conditions from time to time. Continued use of the service after an update becomes effective means you accept the revised Terms.",
+    ],
+  },
+  {
+    title: "Governing Law",
+    body: [
+      "These Terms are governed by the laws of the State of Florida, without regard to conflict of law rules. You agree that the state and federal courts located in Florida have exclusive jurisdiction over disputes arising from these Terms or the service, except where applicable law requires otherwise.",
+    ],
+  },
+  {
+    title: "Contact",
+    body: [
+      "Questions about these Terms may be sent to Boosted Technology Co. LLC at support@sermonslidepro.com.",
     ],
   },
 ];
@@ -117,14 +130,15 @@ export default function TermsAndConditions() {
                 Terms and Conditions for Sermon Slide Pro
               </h1>
               <p className="mt-4 text-base text-muted-foreground sm:text-lg">
-                Effective date: May 22, 2026
+                Effective date: December 20, 2026
               </p>
               <p className="mt-4 text-base text-muted-foreground sm:text-lg">
-                These Terms and Conditions are an agreement between you and Boosted Technology Co., LLC, a
-                Florida limited liability company (“Boosted Technology Co., LLC,” “we,” “us,” or “our”).
-                Sermon Slide Pro is a product of Boosted Technology Co., LLC. These Terms describe the
-                rules and expectations that apply when you use Sermon Slide Pro’s website, subscriptions,
-                exports, support channels, and related services.
+                These Terms and Conditions are an agreement between you and Boosted Technology Co. LLC, a
+                Florida limited liability company (“Boosted Technology Co. LLC,” “we,” “us,” or “our”).
+                Sermon Slide Pro is operated by Boosted Technology Co. LLC (d/b/a Sermon Slide Pro).
+                Boosted Technology Co. LLC is the operator, contracting party, and billing entity for
+                Sermon Slide Pro. These Terms describe the rules and expectations that apply when you use
+                Sermon Slide Pro’s website, subscriptions, exports, support channels, and related services.
               </p>
             </div>
 

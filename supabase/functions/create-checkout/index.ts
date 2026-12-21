@@ -177,7 +177,24 @@ serve(async (req) => {
       cancel_url: isPendingSignup
         ? `${origin}/signup-incomplete?priceId=${encodeURIComponent(checkoutPriceId)}`
         : `${origin}/account`,
-      metadata: { account_id: accountId, price_id: checkoutPriceId },
+      metadata: {
+        account_id: accountId,
+        price_id: checkoutPriceId,
+        product: "Sermon Slide Pro",
+        legal_entity: "Boosted Technology Co. LLC",
+      },
+      custom_text: {
+        submit: {
+          message: "A product of Boosted Technology Co. LLC. Payments are processed securely via Stripe by Boosted Technology Co. LLC.",
+        },
+      },
+      subscription_data: {
+        description: "Sermon Slide Pro subscription. A product of Boosted Technology Co. LLC.",
+        metadata: {
+          product: "Sermon Slide Pro",
+          legal_entity: "Boosted Technology Co. LLC",
+        },
+      },
     });
 
     logStep("Checkout session created", { sessionId: session.id });

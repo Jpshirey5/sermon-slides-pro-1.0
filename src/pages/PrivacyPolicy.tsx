@@ -7,7 +7,7 @@ const sections = [
     title: "Information We Collect",
     body: [
       "We collect information you provide directly to us, such as your name, email address, organization name, church role, account details, support requests, team-invite details, and any content you create or store inside Sermon Slide Pro.",
-      "When you subscribe or purchase an export, payment and billing details are processed by Stripe. We do not store full payment card information directly inside the application.",
+      "When you subscribe or purchase an export, Boosted Technology Co. LLC is the billing entity. Payment and billing details are processed by Stripe on behalf of Boosted Technology Co. LLC. We do not store full payment card information directly inside the application.",
       "We also collect limited technical and usage information needed to operate and improve the platform, including session information, device/browser details, route activity, and product telemetry that helps us understand feature usage and errors.",
     ],
   },
@@ -91,6 +91,12 @@ const sections = [
       "We may update this Privacy Policy from time to time. When we make material changes, we may revise the effective date on this page and, when appropriate, provide additional notice inside the service or by email.",
     ],
   },
+  {
+    title: "Governing Law",
+    body: [
+      "This Privacy Policy is governed by the laws of the State of Florida, without regard to conflict of law rules.",
+    ],
+  },
 ];
 
 export default function PrivacyPolicy() {
@@ -131,14 +137,15 @@ export default function PrivacyPolicy() {
                 Privacy Policy for Sermon Slide Pro
               </h1>
               <p className="mt-4 text-base text-muted-foreground sm:text-lg">
-                Effective date: May 22, 2026
+                Effective date: December 20, 2026
               </p>
               <p className="mt-4 text-base text-muted-foreground sm:text-lg">
-                This Privacy Policy explains how Boosted Technology Co., LLC, a Florida limited liability
-                company (“Boosted Technology Co., LLC,” “we,” “us,” or “our”), collects, uses, stores, and
+                This Privacy Policy explains how Boosted Technology Co. LLC, a Florida limited liability
+                company (“Boosted Technology Co. LLC,” “we,” “us,” or “our”), collects, uses, stores, and
                 shares information when you use Sermon Slide Pro, including our website, applications, exports,
-                subscriptions, support flows, and related services. Sermon Slide Pro is a product of
-                Boosted Technology Co., LLC.
+                subscriptions, support flows, and related services. Sermon Slide Pro is operated by
+                Boosted Technology Co. LLC (d/b/a Sermon Slide Pro). Boosted Technology Co. LLC is the
+                operator, contracting party, and billing entity for Sermon Slide Pro.
               </p>
             </div>
 
@@ -180,7 +187,11 @@ export default function PrivacyPolicy() {
                 <h2 className="font-serif text-2xl font-semibold text-foreground">Contact</h2>
                 <p className="mt-3 text-sm leading-7 text-muted-foreground">
                   If you have questions about this Privacy Policy or want to contact us about privacy
-                  matters, please reach out through our{" "}
+                  matters, email Boosted Technology Co. LLC at{" "}
+                  <a href="mailto:support@sermonslidepro.com" className="font-medium text-primary hover:underline">
+                    support@sermonslidepro.com
+                  </a>
+                  {" "}or reach out through our{" "}
                   <Link to="/contact" className="font-medium text-primary hover:underline">
                     Contact page
                   </Link>

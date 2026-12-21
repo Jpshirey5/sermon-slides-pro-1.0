@@ -41,8 +41,8 @@ type SignupNotice = {
   onContinue?: () => void;
 };
 
-const TERMS_VERSION = "2026-05-07";
-const PRIVACY_VERSION = "2026-05-07";
+const TERMS_VERSION = "2026-12-20";
+const PRIVACY_VERSION = "2026-12-20";
 
 const SignUp = () => {
   const navigate = useNavigate();
@@ -664,6 +664,9 @@ const SignUp = () => {
                           {planLoading ? "Starting Checkout..." : "Continue to Secure Checkout"}
                         </Button>
                       </div>
+                      <p className="text-xs leading-5 text-muted-foreground">
+                        A product of Boosted Technology Co. LLC. Payments are processed securely via Stripe by Boosted Technology Co. LLC.
+                      </p>
                     </div>
                   </div>
                 ) : (

@@ -13,8 +13,8 @@ const logStep = (step: string, details?: Record<string, unknown>) => {
 
 const clean = (value: unknown) => String(value ?? "").trim();
 const normalizeEmail = (value: unknown) => clean(value).toLowerCase();
-const CURRENT_TERMS_VERSION = "2026-05-07";
-const CURRENT_PRIVACY_VERSION = "2026-05-07";
+const CURRENT_TERMS_VERSION = "2026-12-20";
+const CURRENT_PRIVACY_VERSION = "2026-12-20";
 
 const PLAN_BY_PRICE_ID = new Map<string, { planTier: string; billingInterval: "monthly" | "annual"; maxAdditionalUsers: number | null }>(
   [
@@ -258,6 +258,20 @@ serve(async (req) => {
         paid_signup_id: signup.id,
         paid_signup_token_hash: tokenHash,
         price_id: priceId,
+        product: "Sermon Slide Pro",
+        legal_entity: "Boosted Technology Co. LLC",
+      },
+      custom_text: {
+        submit: {
+          message: "A product of Boosted Technology Co. LLC. Payments are processed securely via Stripe by Boosted Technology Co. LLC.",
+        },
+      },
+      subscription_data: {
+        description: "Sermon Slide Pro subscription. A product of Boosted Technology Co. LLC.",
+        metadata: {
+          product: "Sermon Slide Pro",
+          legal_entity: "Boosted Technology Co. LLC",
+        },
       },
     });
 
