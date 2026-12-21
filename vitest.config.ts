@@ -8,7 +8,16 @@ export default defineConfig({
     environment: "jsdom",
     globals: true,
     setupFiles: ["./src/test/setup.ts"],
-    include: ["src/**/*.{test,spec}.{ts,tsx}"],
+    include: [
+      "src/**/*.{test,spec}.{ts,tsx}",
+      "supabase/functions/**/*.{test,spec}.ts",
+    ],
+    exclude: [
+      "node_modules/**",
+      "dist/**",
+      // Uses Deno.test and deno.land URL imports; run via deno test instead of Vitest.
+      "supabase/functions/_shared/stripe-account-cleanup.test.ts",
+    ],
   },
   resolve: {
     alias: { "@": path.resolve(__dirname, "./src") },

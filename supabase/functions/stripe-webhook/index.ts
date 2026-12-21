@@ -3,27 +3,31 @@ import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
 import { hashToken, generateToken, sendPaidSignupFinishEmail } from "../_shared/paid-signup.ts";
 import { UNLIMITED_PRICE_ANNUAL, UNLIMITED_PRICE_MONTHLY } from "../_shared/plans.ts";
+import {
+  buildPlanByPriceIdMap,
+  mapSubscriptionDeletedPayload,
+  mapSubscriptionUpdatedPayload,
+  resolveWebhookPlanMetadata,
+  shouldNotifySubscriptionUpdate,
+  validateWebhookRequest,
+} from "../_shared/subscription-logic.ts";
 
 
 const logStep = (step: string, details?: any) => {
   console.log(`[STRIPE-WEBHOOK] ${step}${details ? ` - ${JSON.stringify(details)}` : ''}`);
 };
 
-const PLAN_BY_PRICE_ID = new Map<string, { planTier: string; billingInterval: "monthly" | "annual"; maxAdditionalUsers: number | null }>(
-  [
-    [Deno.env.get("STRIPE_PRICE_CORE_MONTHLY"), { planTier: "core", billingInterval: "monthly", maxAdditionalUsers: 2 }],
-    [Deno.env.get("STRIPE_PRICE_CORE_ANNUAL"), { planTier: "core", billingInterval: "annual", maxAdditionalUsers: 2 }],
-    [Deno.env.get("STRIPE_PRICE_TEAM_MONTHLY"), { planTier: "team", billingInterval: "monthly", maxAdditionalUsers: 9 }],
-    [Deno.env.get("STRIPE_PRICE_TEAM_ANNUAL"), { planTier: "team", billingInterval: "annual", maxAdditionalUsers: 9 }],
-    [UNLIMITED_PRICE_MONTHLY, { planTier: "team", billingInterval: "monthly", maxAdditionalUsers: null }],
-    [UNLIMITED_PRICE_ANNUAL, { planTier: "team", billingInterval: "annual", maxAdditionalUsers: null }],
-  ].filter((entry): entry is [string, { planTier: string; billingInterval: "monthly" | "annual"; maxAdditionalUsers: number | null }] => Boolean(entry[0]))
-);
+const PLAN_BY_PRICE_ID = buildPlanByPriceIdMap({
+  coreMonthly: Deno.env.get("STRIPE_PRICE_CORE_MONTHLY"),
+  coreAnnual: Deno.env.get("STRIPE_PRICE_CORE_ANNUAL"),
+  teamMonthly: Deno.env.get("STRIPE_PRICE_TEAM_MONTHLY"),
+  teamAnnual: Deno.env.get("STRIPE_PRICE_TEAM_ANNUAL"),
+  unlimitedMonthly: UNLIMITED_PRICE_MONTHLY,
+  unlimitedAnnual: UNLIMITED_PRICE_ANNUAL,
+});
 
-const resolvePlanMetadata = (priceId?: string | null) => {
-  if (!priceId) return { planTier: "free", billingInterval: null, maxAdditionalUsers: 0 };
-  return PLAN_BY_PRICE_ID.get(priceId) || { planTier: "free", billingInterval: null, maxAdditionalUsers: 0 };
-};
+const resolvePlanMetadata = (priceId?: string | null) =>
+  resolveWebhookPlanMetadata(priceId, PLAN_BY_PRICE_ID);
 
 const createAdminNotification = async (
   supabaseClient: ReturnType<typeof createClient>,
@@ -150,6 +154,10 @@ serve(async (req) => {
 
   const body = await req.text();
   const signature = req.headers.get("stripe-signature");
+  const requestCheck = validateWebhookRequest({ stripeKey, webhookSecret, signature });
+  if (!requestCheck.ok) {
+    return new Response(requestCheck.message, { status: requestCheck.status });
+  }
 
   let event: Stripe.Event;
   try {
@@ -335,32 +343,16 @@ serve(async (req) => {
         const status = sub.status;
         const customerId = sub.customer as string;
         const previous = event.data.previous_attributes as any;
-        const isActive = status === "active" || status === "trialing";
-        const endTimestamp = sub.current_period_end;
-        const priceId = sub.items.data[0]?.price?.id ?? null;
-        const planMeta = resolvePlanMetadata(priceId);
-        const subscriptionEnd = endTimestamp && typeof endTimestamp === "number"
-          ? new Date(endTimestamp * 1000).toISOString()
-          : null;
+        const { isActive, subscriptionEnd, accountUpdate } = mapSubscriptionUpdatedPayload(sub, PLAN_BY_PRICE_ID);
 
         logStep("Subscription updated", { customerId, status });
 
         await supabaseClient
           .from("accounts")
-          .update({
-            plan_tier: isActive ? planMeta.planTier : "free",
-            billing_interval: isActive ? planMeta.billingInterval : null,
-            max_additional_users: isActive ? planMeta.maxAdditionalUsers : 0,
-            subscription_status: isActive ? "active" : status as any,
-            ...(isActive ? { signup_status: "active" } : {}),
-            stripe_subscription_id: sub.id,
-            subscription_period_end: subscriptionEnd,
-          })
+          .update(accountUpdate as any)
           .eq("stripe_customer_id", customerId);
 
-        const notifyStatusChanged = Boolean(previous?.status && previous.status !== status);
-        const notifyCancellationChanged = typeof previous?.cancel_at_period_end !== "undefined";
-        if (notifyStatusChanged || notifyCancellationChanged || sub.cancel_at_period_end || status === "past_due" || status === "unpaid") {
+        if (shouldNotifySubscriptionUpdate(sub, previous)) {
           const account = await getAccountForStripeCustomer(supabaseClient, customerId);
           const title = sub.cancel_at_period_end
             ? "Subscription cancellation scheduled"
@@ -394,12 +386,7 @@ serve(async (req) => {
         logStep("Subscription canceled", { customerId });
         await supabaseClient
           .from("accounts")
-          .update({
-            plan_tier: "free",
-            billing_interval: null,
-            max_additional_users: 0,
-            subscription_status: "canceled",
-          })
+          .update(mapSubscriptionDeletedPayload())
           .eq("stripe_customer_id", customerId);
         const account = await getAccountForStripeCustomer(supabaseClient, customerId);
         await createAdminNotification(supabaseClient, {

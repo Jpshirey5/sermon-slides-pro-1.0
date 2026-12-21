@@ -14,13 +14,20 @@ import { runParsePipeline } from "../parse-sermon-manuscript/pipeline.ts";
 import type { ParserInput } from "../parse-sermon-manuscript/claudeParser.ts";
 import { base64ToBytes, readPdfText } from "../parse-sermon-manuscript/pdfText.ts";
 import { clientIp, hashWithSalt, intFromEnv, newTrialToken, sha256Hex, verifyTurnstile } from "./helpers.ts";
+import {
+  computeTrialExpiresAt,
+  DEFAULT_DAILY_PARSE_CAP,
+  DEFAULT_MAX_PER_DEVICE,
+  DEFAULT_MAX_PER_IP,
+  evaluateTrialInput,
+  evaluateTrialParseLimits,
+  MAX_MANUSCRIPT_CHARS,
+  TRIAL_LIFETIME_DAYS,
+} from "./limits.ts";
 
 // The trial pins its own model so changing the paid model never changes trial cost.
 const TRIAL_MODEL_ID = Deno.env.get("QUICK_BUILD_TRIAL_MODEL_ID") ?? "us.anthropic.claude-haiku-4-5-20251001-v1:0";
-const MAX_MANUSCRIPT_CHARS = 200_000;
-const MAX_HTML_CHARS = 400_000;
-const MAX_PDF_BYTES = 10 * 1024 * 1024;
-const TRIAL_LIFETIME_DAYS = 3;
+
 const ALLOWED_ORIGINS = [
   "https://sermonslidepro.com",
   "https://www.sermonslidepro.com",
@@ -71,20 +78,16 @@ serve(async (req) => {
     const manuscriptHtml: string = typeof body?.manuscript_html === "string" ? body.manuscript_html : "";
     let pdfText: string = typeof body?.pdf_text === "string" ? body.pdf_text.slice(0, MAX_MANUSCRIPT_CHARS) : "";
 
+    const inputCheck = evaluateTrialInput({ fileBase64, manuscriptHtml });
+    if (!inputCheck.ok) {
+      return fail(inputCheck.rejection.error_code, inputCheck.rejection.error_message, inputCheck.rejection.status);
+    }
     let input: ParserInput;
-    if (fileBase64) {
-      if (Math.floor(fileBase64.length * 0.75) > MAX_PDF_BYTES) {
-        return fail("FILE_TOO_LARGE", "Your file is too large. Please upload a file under 10MB.");
-      }
+    if (inputCheck.kind === "pdf") {
       input = { kind: "pdf", base64: fileBase64 };
       if (!pdfText.trim()) pdfText = await readPdfText(base64ToBytes(fileBase64), MAX_MANUSCRIPT_CHARS);
-    } else if (manuscriptHtml.trim()) {
-      if (manuscriptHtml.length > MAX_HTML_CHARS) {
-        return fail("FILE_TOO_LARGE", "Your manuscript is too long. Please trim it and upload again.");
-      }
-      input = { kind: "html", html: manuscriptHtml };
     } else {
-      return fail("INVALID_FILE", "We couldn't read your file. Try saving it in a different format and uploading again.");
+      input = { kind: "html", html: manuscriptHtml };
     }
 
     // 3. Per-IP and per-device limits (soft signals; counted only for successful parses).
@@ -93,6 +96,7 @@ serve(async (req) => {
     const deviceHash = deviceId ? await hashWithSalt(deviceId, salt) : null;
 
     // One free deck per person: a browser that already received its free download can't build another.
+    let deviceExportUsedCount = 0;
     if (deviceHash) {
       const { count: usedCount, error: usedError } = await admin
         .from("trial_emails")
@@ -100,14 +104,12 @@ serve(async (req) => {
         .eq("device_hash", deviceHash)
         .not("export_granted_at", "is", null);
       if (usedError) throw new Error(usedError.message);
-      if ((usedCount ?? 0) > 0) {
-        return fail("TRIAL_USED", "You've already used your free deck. Create an account to keep building as many sermons as you like.", 403);
-      }
+      deviceExportUsedCount = usedCount ?? 0;
     }
 
     const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-    const maxPerIp = intFromEnv("TRIAL_MAX_PER_IP", 3);
-    const maxPerDevice = intFromEnv("TRIAL_MAX_PER_DEVICE", 2);
+    const maxPerIp = intFromEnv("TRIAL_MAX_PER_IP", DEFAULT_MAX_PER_IP);
+    const maxPerDevice = intFromEnv("TRIAL_MAX_PER_DEVICE", DEFAULT_MAX_PER_DEVICE);
     const countSince = async (column: "ip_hash" | "device_hash", value: string) => {
       const { count, error } = await admin
         .from("trial_sessions")
@@ -117,25 +119,35 @@ serve(async (req) => {
       if (error) throw new Error(error.message);
       return count ?? 0;
     };
-    if ((ipHash && (await countSince("ip_hash", ipHash)) >= maxPerIp) ||
-        (deviceHash && (await countSince("device_hash", deviceHash)) >= maxPerDevice)) {
-      return fail(
-        "TRIAL_LIMIT",
-        "You've already tried Quick Build today. Create an account to build as many sermons as you like.",
-        429,
-      );
+    const ipSessionCount = ipHash ? await countSince("ip_hash", ipHash) : 0;
+    const deviceSessionCount = deviceHash ? await countSince("device_hash", deviceHash) : 0;
+
+    const preBudgetRejection = evaluateTrialParseLimits({
+      deviceExportUsedCount,
+      ipSessionCount,
+      deviceSessionCount,
+      maxPerIp,
+      maxPerDevice,
+      dailyBudgetAllowed: true,
+    });
+    if (preBudgetRejection) {
+      return fail(preBudgetRejection.error_code, preBudgetRejection.error_message, preBudgetRejection.status);
     }
 
     // 4. Global daily budget: atomic, so concurrent visitors can't overshoot the cap.
-    const cap = intFromEnv("TRIAL_DAILY_PARSE_CAP", 500);
+    const cap = intFromEnv("TRIAL_DAILY_PARSE_CAP", DEFAULT_DAILY_PARSE_CAP);
     const { data: allowed, error: reserveError } = await admin.rpc("trial_reserve_parse", { p_cap: cap });
     if (reserveError) throw new Error(reserveError.message);
-    if (!allowed) {
-      return fail(
-        "TRIAL_PAUSED",
-        "Free trials are full for today. Please come back tomorrow, or create an account to start now.",
-        503,
-      );
+    const budgetRejection = evaluateTrialParseLimits({
+      deviceExportUsedCount,
+      ipSessionCount,
+      deviceSessionCount,
+      maxPerIp,
+      maxPerDevice,
+      dailyBudgetAllowed: Boolean(allowed),
+    });
+    if (budgetRejection) {
+      return fail(budgetRejection.error_code, budgetRejection.error_message, budgetRejection.status);
     }
     reserved = true;
 
@@ -153,7 +165,7 @@ serve(async (req) => {
 
     // 6. Hold the deck server-side (for claim on signup) and give the visitor a token.
     const token = newTrialToken();
-    const expiresAt = new Date(Date.now() + TRIAL_LIFETIME_DAYS * 24 * 60 * 60 * 1000).toISOString();
+    const expiresAt = computeTrialExpiresAt(Date.now(), TRIAL_LIFETIME_DAYS);
     const { data: session, error: sessionError } = await admin
       .from("trial_sessions")
       .insert({

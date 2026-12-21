@@ -2,44 +2,30 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
 import { UNLIMITED_PRICE_ANNUAL, UNLIMITED_PRICE_MONTHLY } from "../_shared/plans.ts";
+import {
+  buildPlanByPriceIdMap,
+  computeBetaInfo,
+  resolveActiveSubscriptionPlan,
+  resolveBetaMaxAdditionalUsers,
+  resolveSubscriptionPeriodEnd,
+  selectCurrentSubscription,
+} from "../_shared/subscription-logic.ts";
 
 
 const logStep = (step: string, details?: any) => {
   console.log(`[CHECK-SUBSCRIPTION] ${step}${details ? ` - ${JSON.stringify(details)}` : ''}`);
 };
 
-const PLAN_BY_PRICE_ID = new Map<string, { planTier: string; planLabel: string; billingInterval: "monthly" | "annual"; maxAdditionalUsers: number | null }>(
-  [
-    [Deno.env.get("STRIPE_PRICE_CORE_MONTHLY"), { planTier: "core", planLabel: "Core", billingInterval: "monthly", maxAdditionalUsers: 2 }],
-    [Deno.env.get("STRIPE_PRICE_CORE_ANNUAL"), { planTier: "core", planLabel: "Core", billingInterval: "annual", maxAdditionalUsers: 2 }],
-    [Deno.env.get("STRIPE_PRICE_TEAM_MONTHLY"), { planTier: "team", planLabel: "Team", billingInterval: "monthly", maxAdditionalUsers: 9 }],
-    [Deno.env.get("STRIPE_PRICE_TEAM_ANNUAL"), { planTier: "team", planLabel: "Team", billingInterval: "annual", maxAdditionalUsers: 9 }],
-    [UNLIMITED_PRICE_MONTHLY, { planTier: "team", planLabel: "Sermon Slide Pro", billingInterval: "monthly", maxAdditionalUsers: null }],
-    [UNLIMITED_PRICE_ANNUAL, { planTier: "team", planLabel: "Sermon Slide Pro", billingInterval: "annual", maxAdditionalUsers: null }],
-  ].filter((entry): entry is [string, { planTier: string; planLabel: string; billingInterval: "monthly" | "annual"; maxAdditionalUsers: number | null }] => Boolean(entry[0]))
-);
+const PLAN_BY_PRICE_ID = buildPlanByPriceIdMap({
+  coreMonthly: Deno.env.get("STRIPE_PRICE_CORE_MONTHLY"),
+  coreAnnual: Deno.env.get("STRIPE_PRICE_CORE_ANNUAL"),
+  teamMonthly: Deno.env.get("STRIPE_PRICE_TEAM_MONTHLY"),
+  teamAnnual: Deno.env.get("STRIPE_PRICE_TEAM_ANNUAL"),
+  unlimitedMonthly: UNLIMITED_PRICE_MONTHLY,
+  unlimitedAnnual: UNLIMITED_PRICE_ANNUAL,
+});
 
-const resolvePlanMetadata = (priceId: string | null) => {
-  if (!priceId) return null;
-  return PLAN_BY_PRICE_ID.get(priceId) || null;
-};
-
-const getBetaInfo = (account: any) => {
-  const trialEndsAt = account?.beta_trial_ends_at || null;
-  const trialEndsMs = trialEndsAt ? new Date(trialEndsAt).getTime() : NaN;
-  const daysRemaining = Number.isNaN(trialEndsMs)
-    ? null
-    : Math.max(0, Math.ceil((trialEndsMs - Date.now()) / (24 * 60 * 60 * 1000)));
-  const trialActive = Boolean(account?.is_beta_user && trialEndsAt && trialEndsMs >= Date.now());
-
-  return {
-    is_beta_user: Boolean(account?.is_beta_user),
-    beta_trial_active: trialActive,
-    beta_trial_ends_at: trialEndsAt,
-    beta_trial_days_remaining: daysRemaining,
-    beta_plan_tier: account?.beta_plan_tier || "free",
-  };
-};
+const getBetaInfo = (account: any) => computeBetaInfo(account);
 
 const noBetaInfo = {
   is_beta_user: false,
@@ -256,9 +242,7 @@ serve(async (req) => {
       limit: 10,
     });
 
-    const currentSubscription = subscriptions.data.find((sub) =>
-      sub.status === "active" || sub.status === "trialing" || sub.status === "past_due"
-    );
+    const currentSubscription = selectCurrentSubscription(subscriptions.data);
     const hasActiveSub = Boolean(currentSubscription);
     let productId = null;
     let priceId = null;
@@ -272,62 +256,29 @@ serve(async (req) => {
 
     if (hasActiveSub) {
       const sub = currentSubscription!;
-      const endTimestamp = sub.current_period_end;
-      productId = sub.items.data[0].price.product;
-      priceId = sub.items.data[0].price.id;
-      const resolvedPlan = resolvePlanMetadata(priceId);
-      if (resolvedPlan) {
-        billingInterval = resolvedPlan.billingInterval;
-        planLabel = resolvedPlan.planLabel;
-        planTier = resolvedPlan.planTier;
-        maxAdditionalUsers = resolvedPlan.maxAdditionalUsers;
-      } else {
-        const recurringInterval = sub.items.data[0].price.recurring?.interval;
-        billingInterval = recurringInterval === "year" ? "annual" : recurringInterval === "month" ? "monthly" : null;
-        planLabel = "Free";
-        planTier = "free";
-        maxAdditionalUsers = 0;
-      }
+      const resolvedPlan = resolveActiveSubscriptionPlan(sub, PLAN_BY_PRICE_ID);
+      productId = resolvedPlan.productId;
+      priceId = resolvedPlan.priceId;
+      billingInterval = resolvedPlan.billingInterval;
+      planLabel = resolvedPlan.planLabel;
+      planTier = resolvedPlan.planTier;
+      maxAdditionalUsers = resolvedPlan.maxAdditionalUsers;
       cancelAtPeriodEnd = Boolean(sub.cancel_at_period_end);
       subscriptionStatus = cancelAtPeriodEnd ? "canceled" : sub.status;
 
       if (cancelAtPeriodEnd) {
-        const explicitCancelTimestamp =
-          typeof sub.cancel_at === "number"
-            ? sub.cancel_at
-            : typeof sub.ended_at === "number"
-            ? sub.ended_at
-            : endTimestamp && typeof endTimestamp === "number"
-            ? endTimestamp
-            : null;
-
-        if (explicitCancelTimestamp) {
-          subscriptionEnd = new Date(explicitCancelTimestamp * 1000).toISOString();
-        }
+        subscriptionEnd = resolveSubscriptionPeriodEnd(sub);
       } else {
+        let upcomingInvoice: { period_end?: number | null; next_payment_attempt?: number | null } | null = null;
         try {
-          const upcomingInvoice = await stripe.invoices.createPreview({
+          upcomingInvoice = await stripe.invoices.createPreview({
             customer: customerId,
             subscription: sub.id,
           });
-
-          const nextInvoiceTimestamp =
-            typeof upcomingInvoice.period_end === "number"
-              ? upcomingInvoice.period_end
-              : typeof upcomingInvoice.next_payment_attempt === "number"
-              ? upcomingInvoice.next_payment_attempt
-              : null;
-
-          if (nextInvoiceTimestamp) {
-            subscriptionEnd = new Date(nextInvoiceTimestamp * 1000).toISOString();
-          }
         } catch (invoiceError) {
           logStep("Upcoming invoice preview failed", { error: String(invoiceError), subscriptionId: sub.id });
         }
-
-        if (!subscriptionEnd && endTimestamp && typeof endTimestamp === "number") {
-          subscriptionEnd = new Date(endTimestamp * 1000).toISOString();
-        }
+        subscriptionEnd = resolveSubscriptionPeriodEnd(sub, upcomingInvoice);
       }
 
       logStep("Current subscription found", {
@@ -362,7 +313,7 @@ serve(async (req) => {
       planLabel = "Beta";
       subscriptionEnd = betaInfo.beta_trial_ends_at;
       subscriptionStatus = "trialing";
-      maxAdditionalUsers = planTier === "team" ? 9 : planTier === "core" ? 2 : 0;
+      maxAdditionalUsers = resolveBetaMaxAdditionalUsers(planTier);
       await supabaseClient
         .from("accounts")
         .update({
