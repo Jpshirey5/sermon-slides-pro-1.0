@@ -24,6 +24,9 @@ jobs:
         run: npx tsc --noEmit
 
       - name: Run unit tests
+        env:
+          VITE_SUPABASE_URL: https://placeholder.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: placeholder-anon-key
         run: npm test
 
       - name: Lint
